@@ -40,7 +40,7 @@ class GroceryProductUpdate(BaseModel):
 class GroceryProductResponse(GroceryProductBase):
     id: Union[str, int]
     store_id: int
-    product_code: str
+    product_code: Optional[str] = None
     is_active: bool
     supplier_name: Optional[str] = None
     is_low_stock: bool = False
