@@ -83,9 +83,19 @@ export const supplierApi = {
 
   getSupplierDetails: async (supplierId: number) => {
     const res = await apiClient.get<any>(`/grocery/suppliers/${supplierId}`);
+    const orders = Array.isArray(res?.orders)
+      ? res.orders.map((o: any) => ({
+          ...o,
+          order_number: o.order_number || o.order_code,
+          order_code: o.order_code || o.order_number,
+          order_status: o.order_status || o.status || 'placed',
+          status: o.status || o.order_status || 'placed',
+        }))
+      : [];
     return {
       ...res,
       supplier: normalizeSupplier(res?.supplier),
+      orders,
     };
   },
 

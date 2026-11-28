@@ -49,22 +49,25 @@ export const ProductInventoryScreen: React.FC = () => {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
+      setLoadError(null);
       const [prods, cats] = await Promise.all([
         productService.getProducts({
           categoryId: selectedCatId,
           search: search.trim() || undefined,
           isActive: true,
-          limit: 200,
+          limit: 100,
         }),
         categoryService.getCategories(true).catch(() => []),
       ]);
       setProducts(prods || []);
       setCategories(cats || []);
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Failed to load products and inventory:', err);
+      setLoadError(err?.message || 'Unable to load products. Please try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -393,16 +396,18 @@ export const ProductInventoryScreen: React.FC = () => {
       ) : displayedProducts.length === 0 ? (
         <EmptyState
           icon={<PackageIcon size={36} color={brandColors.primary} />}
-          title="No Products Found"
+          title={loadError ? 'Failed to Load Products' : 'No Products Found'}
           description={
-            onlyLowStock
+            loadError
+              ? loadError
+              : onlyLowStock
               ? 'No items are currently below minimum stock level.'
               : search
               ? `No products match "${search}".`
               : 'Add your first product to begin tracking inventory.'
           }
-          actionTitle="Add New Product"
-          onAction={() => navigation.navigate('AddProduct', { categoryId: selectedCatId })}
+          actionTitle={loadError ? 'Retry' : 'Add New Product'}
+          onAction={() => (loadError ? onRefresh() : navigation.navigate('AddProduct', { categoryId: selectedCatId }))}
         />
       ) : (
         <FlatList

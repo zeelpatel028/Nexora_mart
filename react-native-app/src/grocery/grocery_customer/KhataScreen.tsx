@@ -46,6 +46,7 @@ export const KhataScreen: React.FC = () => {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // New Customer Modal
   const [showAddModal, setShowAddModal] = useState(false);
@@ -64,9 +65,10 @@ export const KhataScreen: React.FC = () => {
 
   const loadData = useCallback(async () => {
     try {
+      setLoadError(null);
       const [dash, list] = await Promise.all([
         customerApi.getDashboardMetrics().catch(() => null),
-        customerApi.listCustomers({ search: search.trim() || undefined, limit: 100 }).catch(() => null),
+        customerApi.listCustomers({ search: search.trim() || undefined, limit: 100 }),
       ]);
 
       if (dash) {
@@ -79,8 +81,9 @@ export const KhataScreen: React.FC = () => {
 
       const custList = list?.customers || list || [];
       setCustomers(custList);
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Failed to load Khata data:', err);
+      setLoadError(err?.message || 'Unable to load customers. Please try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -285,13 +288,15 @@ export const KhataScreen: React.FC = () => {
             ListEmptyComponent={
               <View style={styles.emptyBox}>
                 <AppIcon name="Users" size={48} color={colors.textMuted} />
-                <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No Khata Customers Found</Text>
+                <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                  {loadError ? 'Failed to Load Customers' : 'No Khata Customers Found'}
+                </Text>
                 <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                  Add regular customers to give credit and track ledger.
+                  {loadError || 'Add regular customers to give credit and track ledger.'}
                 </Text>
                 <AppButton
-                  title="+ Add Khata Customer"
-                  onPress={() => setShowAddModal(true)}
+                  title={loadError ? 'Retry' : '+ Add Khata Customer'}
+                  onPress={() => (loadError ? onRefresh() : setShowAddModal(true))}
                   style={{ marginTop: 16 }}
                 />
               </View>

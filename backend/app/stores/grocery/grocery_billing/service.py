@@ -260,17 +260,34 @@ class GroceryBillingService:
             query = query.filter(GroceryBill.payment_status == payment_status.lower())
         if search and search.strip():
             term = f"%{search.strip()}%"
-            query = query.filter(
-                or_(
-                    GroceryBill.invoice_code.ilike(term),
-                    GroceryBill.walk_in_name.ilike(term),
-                    GroceryBill.walk_in_phone.ilike(term)
-                )
-            )
+            matching_cids = [
+                r[0] for r in db.query(GroceryCustomer.id).filter(
+                    GroceryCustomer.store_id == store_id,
+                    GroceryCustomer.is_deleted == False,
+                    or_(
+                        GroceryCustomer.name.ilike(term),
+                        GroceryCustomer.phone.ilike(term),
+                    ),
+                ).all()
+            ]
+            search_clauses = [
+                GroceryBill.invoice_code.ilike(term),
+                GroceryBill.walk_in_name.ilike(term),
+                GroceryBill.walk_in_phone.ilike(term),
+            ]
+            if matching_cids:
+                search_clauses.append(GroceryBill.customer_id.in_(matching_cids))
+            query = query.filter(or_(*search_clauses))
 
         total = query.count()
         offset = (max(page, 1) - 1) * limit
-        bills = query.order_by(GroceryBill.id.desc()).offset(offset).limit(limit).all()
+        bills = (
+            query.options(selectinload(GroceryBill.items))
+            .order_by(GroceryBill.id.desc())
+            .offset(offset)
+            .limit(limit)
+            .all()
+        )
 
         cust_ids = list({b.customer_id for b in bills if b.customer_id})
         cust_map = {}
@@ -283,29 +300,58 @@ class GroceryBillingService:
 
         results = []
         for b in bills:
-            cust_name = b.walk_in_name or "Walk-in"
+            cust_name = b.walk_in_name or "Walk-in Customer"
             cust_phone = b.walk_in_phone or ""
             if b.customer_id and b.customer_id in cust_map:
                 cust_name, cust_phone = cust_map[b.customer_id]
+
+            paid_val = float(b.paid_amount if b.paid_amount is not None else (b.grand_total if b.payment_status == "paid" else 0.0))
+            rem_val = round(max(0.0, float(b.grand_total or 0.0) - paid_val), 2)
+            items_payload = [
+                {
+                    "id": it.id,
+                    "product_id": it.product_id,
+                    "product_name": it.product_name,
+                    "price_with_tax": it.price_with_tax,
+                    "unit_price": it.price_with_tax,
+                    "base_price": it.base_price,
+                    "gst_rate": it.gst_rate,
+                    "tax_amount": it.tax_amount,
+                    "unit": it.unit,
+                    "qty": it.qty,
+                    "quantity": it.qty,
+                    "line_total": it.line_total,
+                    "total_amount": it.line_total,
+                    "total_price": it.line_total,
+                    "subtotal": it.line_total,
+                }
+                for it in (b.items or [])
+            ]
 
             results.append({
                 "id": b.id,
                 "store_id": b.store_id,
                 "invoice_code": b.invoice_code,
+                "invoice_number": b.invoice_code,
                 "customer_type": b.customer_type,
                 "customer_id": b.customer_id,
                 "customer_name": cust_name,
                 "customer_phone": cust_phone,
                 "subtotal": b.subtotal,
                 "total_tax": b.total_tax,
+                "tax_amount": b.total_tax,
                 "discount_amount": b.discount_amount,
                 "grand_total": b.grand_total,
-                "paid_amount": b.paid_amount,
+                "total_amount": b.grand_total,
+                "paid_amount": paid_val,
+                "remaining_amount": rem_val,
+                "balance_amount": rem_val,
                 "payment_method": b.payment_method,
                 "payment_status": b.payment_status,
                 "paid_at": str(b.paid_at) if b.paid_at else None,
                 "template_id": b.template_id,
-                "created_at": str(b.created_at)
+                "created_at": str(b.created_at),
+                "items": items_payload,
             })
 
         return results, total
@@ -365,18 +411,27 @@ class GroceryBillingService:
                 "product_id": it.product_id,
                 "product_name": it.product_name,
                 "price_with_tax": it.price_with_tax,
+                "unit_price": it.price_with_tax,
                 "base_price": it.base_price,
                 "gst_rate": it.gst_rate,
                 "tax_amount": it.tax_amount,
                 "unit": it.unit,
                 "qty": it.qty,
-                "line_total": it.line_total
+                "quantity": it.qty,
+                "line_total": it.line_total,
+                "total_amount": it.line_total,
+                "total_price": it.line_total,
+                "subtotal": it.line_total,
             })
+
+        paid_val = float(bill.paid_amount if bill.paid_amount is not None else (bill.grand_total if bill.payment_status == "paid" else 0.0))
+        rem_val = round(max(0.0, float(bill.grand_total or 0.0) - paid_val), 2)
 
         invoice_dict = {
             "id": bill.id,
             "store_id": bill.store_id,
             "invoice_code": bill.invoice_code,
+            "invoice_number": bill.invoice_code,
             "store_name": store_name,
             "store_phone": store_phone,
             "store_address": store_address,
@@ -388,7 +443,14 @@ class GroceryBillingService:
             "customer_address": cust_addr,
             "subtotal": bill.subtotal,
             "total_tax": bill.total_tax,
+            "tax_amount": bill.total_tax,
+            "discount_amount": bill.discount_amount,
             "grand_total": bill.grand_total,
+            "total_amount": bill.grand_total,
+            "paid_amount": paid_val,
+            "remaining_amount": rem_val,
+            "balance_amount": rem_val,
+            "payment_method": bill.payment_method,
             "payment_status": bill.payment_status,
             "paid_at": str(bill.paid_at) if bill.paid_at else None,
             "template_id": bill.template_id,

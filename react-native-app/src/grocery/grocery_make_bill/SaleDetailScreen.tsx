@@ -161,8 +161,8 @@ export const SaleDetailScreen: React.FC = () => {
             </View>
 
             <Badge
-              label={sale.payment_status || 'PAID'}
-              variant={sale.payment_status === 'PAID' ? 'success' : 'warning'}
+              label={String(sale.payment_status || 'PAID').toUpperCase()}
+              variant={String(sale.payment_status || '').toUpperCase() === 'PAID' ? 'success' : 'warning'}
             />
           </View>
         </AppCard>

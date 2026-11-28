@@ -218,7 +218,11 @@ class GroceryKhataCustomerService:
                 {
                     "id": b.id,
                     "invoice_code": b.invoice_code,
+                    "invoice_number": b.invoice_code,
                     "grand_total": b.grand_total,
+                    "total_amount": b.grand_total,
+                    "paid_amount": float(b.paid_amount if b.paid_amount is not None else (b.grand_total if b.payment_status == "paid" else 0.0)),
+                    "remaining_amount": round(max(0.0, float(b.grand_total or 0.0) - float(b.paid_amount if b.paid_amount is not None else (b.grand_total if b.payment_status == "paid" else 0.0))), 2),
                     "subtotal": b.subtotal,
                     "total_tax": b.total_tax,
                     "payment_status": b.payment_status,

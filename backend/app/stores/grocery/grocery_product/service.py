@@ -93,11 +93,13 @@ class GroceryProductService:
         results = []
         for p in products:
             is_low = bool(p.low_stock_enabled and p.available_stock <= p.low_stock_qty)
+            safe_code = p.product_code or getattr(p, "sku", None) or f"S{store_id:03d}_PRD_{str(p.id)[:6].upper()}"
+            safe_name = p.name or getattr(p, "product_name", None) or "Item"
             results.append({
                 "id": p.id,
                 "store_id": p.store_id,
-                "product_code": p.product_code,
-                "name": p.name,
+                "product_code": safe_code,
+                "name": safe_name,
                 "supplier_id": p.supplier_id,
                 "supplier_name": supplier_map.get(p.supplier_id),
                 "purchase_price_with_tax": p.purchase_price_with_tax,
@@ -188,8 +190,8 @@ class GroceryProductService:
         return {
             "id": p.id,
             "store_id": p.store_id,
-            "product_code": p.product_code,
-            "name": p.name,
+            "product_code": p.product_code or getattr(p, "sku", None) or f"S{store_id:03d}_PRD_{str(p.id)[:6].upper()}",
+            "name": p.name or getattr(p, "product_name", None) or "Item",
             "supplier_id": p.supplier_id,
             "supplier_name": supp_name,
             "purchase_price_with_tax": p.purchase_price_with_tax,
@@ -228,6 +230,8 @@ class GroceryProductService:
         for key, val in data.model_dump(exclude_unset=True).items():
             if val is not None:
                 setattr(p, key, val)
+        if data.name is not None:
+            p.product_name = data.name.strip()
 
         p.updated_at = datetime.datetime.now(datetime.timezone.utc)
         db.commit()

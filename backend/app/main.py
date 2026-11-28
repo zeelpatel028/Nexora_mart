@@ -130,12 +130,18 @@ def seed_initial_data():
                 if updated:
                     db.commit()
 
-        # Seed 14-day demo data ONLY for empty Grocery stores
+        # Sync legacy records & seed 14-day demo data ONLY for empty Grocery stores
         from app.models.store import Store
         from app.stores.grocery.seed_demo import is_grocery_store, seed_grocery_14_days_demo
+        from app.stores.grocery.legacy_sync import migrate_legacy_grocery_store_data
         active_stores = db.query(Store).filter(Store.is_active == True).all()
         for gs in active_stores:
             if is_grocery_store(gs):
+                try:
+                    migrate_legacy_grocery_store_data(db, gs)
+                except Exception as sync_err:
+                    db.rollback()
+                    logger.warning(f"Skipping legacy sync for store {gs.id}: {sync_err}")
                 try:
                     seed_grocery_14_days_demo(db, gs)
                 except Exception as seed_err:

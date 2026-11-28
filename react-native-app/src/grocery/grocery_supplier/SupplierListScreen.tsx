@@ -48,6 +48,7 @@ export const SupplierListScreen: React.FC = () => {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // New Supplier Modal
   const [showAddModal, setShowAddModal] = useState(
@@ -74,9 +75,10 @@ export const SupplierListScreen: React.FC = () => {
 
   const loadData = useCallback(async () => {
     try {
+      setLoadError(null);
       const [dash, list] = await Promise.all([
         supplierApi.getDashboardMetrics().catch(() => null),
-        supplierApi.listSuppliers({ search: search.trim() || undefined, limit: 100 }).catch(() => null),
+        supplierApi.listSuppliers({ search: search.trim() || undefined, limit: 100 }),
       ]);
 
       if (dash) {
@@ -88,10 +90,11 @@ export const SupplierListScreen: React.FC = () => {
         });
       }
 
-      const suppList = list?.suppliers || list || [];
+      const suppList = (list as any)?.suppliers || list || [];
       setSuppliers(suppList);
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Failed to load supplier data:', err);
+      setLoadError(err?.message || 'Unable to load suppliers. Please try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -317,13 +320,15 @@ export const SupplierListScreen: React.FC = () => {
             ListEmptyComponent={
               <View style={styles.emptyBox}>
                 <AppIcon name="Truck" size={48} color={colors.textMuted} />
-                <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No Suppliers Registered</Text>
+                <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                  {loadError ? 'Failed to Load Suppliers' : 'No Suppliers Registered'}
+                </Text>
                 <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                  Add vendors to create purchase orders and manage payables.
+                  {loadError || 'Add vendors to create purchase orders and manage payables.'}
                 </Text>
                 <AppButton
-                  title="+ Add Supplier"
-                  onPress={() => setShowAddModal(true)}
+                  title={loadError ? 'Retry' : '+ Add Supplier'}
+                  onPress={() => (loadError ? onRefresh() : setShowAddModal(true))}
                   style={{ marginTop: 16 }}
                 />
               </View>

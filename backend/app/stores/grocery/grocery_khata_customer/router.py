@@ -52,11 +52,12 @@ def create_customer(
 def get_customer_detail(
     customer_id: int,
     tab: Optional[str] = Query(None, description="All | paid | unpaid"),
+    tab_filter: Optional[str] = Query(None, description="Alias for tab filter"),
     db: Session = Depends(get_db),
     store: Store = Depends(get_current_store)
 ):
     """Fetch complete customer detail with filter tabs: All / Paid / Unpaid."""
-    return GroceryKhataCustomerService.get_customer_detail(db, store.id, customer_id, tab)
+    return GroceryKhataCustomerService.get_customer_detail(db, store.id, customer_id, tab or tab_filter)
 
 
 @router.post("/{customer_id}/pay")

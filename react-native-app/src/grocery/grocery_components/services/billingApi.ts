@@ -55,19 +55,25 @@ export function normalizeInvoice(inv: any) {
     total_amount: grandTotal,
     paid_amount: paidAmount,
     remaining_amount: remaining,
+    balance_amount: remaining,
     payment_status: String(inv.payment_status || 'unpaid').toLowerCase(),
-    items: (inv.items || []).map((it: any) => ({
-      ...it,
-      qty: Number(it.qty ?? it.quantity ?? 0),
-      quantity: Number(it.qty ?? it.quantity ?? 0),
-      base_price: Number(it.base_price ?? 0),
-      gst_rate: Number(it.gst_rate ?? 0),
-      tax_amount: Number(it.tax_amount ?? 0),
-      price_with_tax: Number(it.price_with_tax ?? it.unit_price ?? 0),
-      unit_price: Number(it.price_with_tax ?? it.unit_price ?? 0),
-      line_total: Number(it.line_total ?? it.total_amount ?? 0),
-      total_amount: Number(it.line_total ?? it.total_amount ?? 0),
-    })),
+    items: (inv.items || []).map((it: any) => {
+      const lineTotal = Number(it.line_total ?? it.total_amount ?? it.total_price ?? 0);
+      return {
+        ...it,
+        qty: Number(it.qty ?? it.quantity ?? 0),
+        quantity: Number(it.qty ?? it.quantity ?? 0),
+        base_price: Number(it.base_price ?? 0),
+        gst_rate: Number(it.gst_rate ?? 0),
+        tax_amount: Number(it.tax_amount ?? 0),
+        price_with_tax: Number(it.price_with_tax ?? it.unit_price ?? 0),
+        unit_price: Number(it.price_with_tax ?? it.unit_price ?? 0),
+        line_total: lineTotal,
+        total_amount: lineTotal,
+        total_price: lineTotal,
+        subtotal: Number(it.subtotal ?? lineTotal),
+      };
+    }),
   };
 }
 
