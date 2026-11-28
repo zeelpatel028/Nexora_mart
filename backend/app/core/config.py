@@ -48,9 +48,9 @@ class Settings(BaseSettings):
     JWT_ISSUER: str = "tulsi-mart-api"
     JWT_AUDIENCE: str = "tulsi-mart-client"
 
-    # Login Attempt Limiting & Security (Max 3 wrong tries, 15 min lockout)
+    # Login Attempt Limiting & Security (Max 3 wrong tries, 10 min lockout)
     LOGIN_MAX_FAILED_ATTEMPTS: int = 3
-    LOGIN_LOCKOUT_SECONDS: int = 900  # 15 minutes lockout
+    LOGIN_LOCKOUT_SECONDS: int = 600  # 10 minutes lockout
     GLOBAL_RATE_LIMIT_PER_MINUTE: int = 100
 
     # Database Configuration (Loaded exclusively from .env)
