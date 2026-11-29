@@ -19,16 +19,16 @@ export const AuthNavigator: React.FC<{ storeType?: StoreTypeCode }> = ({
     >
       <Stack.Screen
         name="Login"
-        getComponent={() => getStoreScreen(storeType, 'Login')}
+        getComponent={() => getStoreScreen('grocery', 'Login')}
         options={{ animation: 'fade' }}
       />
       <Stack.Screen
         name="Register"
-        getComponent={() => getStoreScreen(storeType, 'Register')}
+        getComponent={() => getStoreScreen('grocery', 'Register')}
       />
       <Stack.Screen
         name="ForgotPassword"
-        getComponent={() => getStoreScreen(storeType, 'ForgotPassword')}
+        getComponent={() => getStoreScreen('grocery', 'ForgotPassword')}
       />
     </Stack.Navigator>
   );

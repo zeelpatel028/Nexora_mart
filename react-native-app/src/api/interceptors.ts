@@ -17,7 +17,7 @@ export interface InterceptorCallbacks {
 }
 
 export function enhanceApiError(error: any): Error {
-  const { status, data } = error.response || {};
+  const { status, data, headers } = error.response || {};
   let errorMessage = 'An unexpected error occurred.';
   if (data) {
     if (typeof data.detail === 'string') {
@@ -29,9 +29,21 @@ export function enhanceApiError(error: any): Error {
     }
   }
 
+  const retryHeader = headers?.['retry-after'] || headers?.['Retry-After'];
+  const retryAfter =
+    typeof data?.retryAfter === 'number'
+      ? data.retryAfter
+      : retryHeader
+      ? parseInt(String(retryHeader), 10)
+      : undefined;
+
   const enhancedError = new Error(errorMessage);
   (enhancedError as any).status = status;
+  (enhancedError as any).statusCode = status;
   (enhancedError as any).data = data;
+  if (retryAfter && !Number.isNaN(retryAfter)) {
+    (enhancedError as any).retryAfter = retryAfter;
+  }
   return enhancedError;
 }
 

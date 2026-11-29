@@ -10,7 +10,7 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (payload: LoginPayload) => Promise<void>;
+  login: (payload: LoginPayload, options?: { postAuthDelayMs?: number }) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -85,7 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, [restoreSession]);
 
-  const persistAuthResponse = async (res: AuthResponse) => {
+  const persistAuthResponse = async (res: AuthResponse, commitState: boolean = true) => {
     const jwt = res.access_token || res.token || null;
     if (jwt) {
       await storage.setAuthToken(jwt);
@@ -94,29 +94,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (res.refresh_token) await storage.setRefreshToken(res.refresh_token);
     if (res.user) await storage.setUser(res.user);
     if (res.store) await storage.setStore(res.store);
+    if (commitState) {
+      setToken(jwt);
+      setUser(res.user);
+      if (res.store) setStore(res.store);
+    }
+    return jwt;
+  };
+
+  const login = async (payload: LoginPayload, options?: { postAuthDelayMs?: number }) => {
+    const res = await apiClient.post<AuthResponse>(Endpoints.AUTH.LOGIN, {
+      email: payload.email.trim().toLowerCase(),
+      password: payload.password,
+    });
+    const jwt = await persistAuthResponse(res, false);
+    await storage.clearLoginLockout();
+    const delayMs = options?.postAuthDelayMs ?? 0;
+    if (delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
     setToken(jwt);
     setUser(res.user);
     if (res.store) setStore(res.store);
   };
 
-  const login = async (payload: LoginPayload) => {
-    setIsLoading(true);
-    try {
-      const res = await apiClient.post<AuthResponse>(Endpoints.AUTH.LOGIN, payload);
-      await persistAuthResponse(res);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const register = async (payload: RegisterPayload) => {
-    setIsLoading(true);
-    try {
-      const res = await apiClient.post<AuthResponse>(Endpoints.AUTH.REGISTER, payload);
-      await persistAuthResponse(res);
-    } finally {
-      setIsLoading(false);
-    }
+    const res = await apiClient.post<AuthResponse>(Endpoints.AUTH.REGISTER, payload);
+    await persistAuthResponse(res, true);
   };
 
   const logout = async () => {

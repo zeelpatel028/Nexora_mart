@@ -215,6 +215,35 @@ export const storage = {
   async setCustomApiUrl(url: string): Promise<void> {
     await this.setItem(Config.STORAGE_KEYS.API_URL, url);
   },
+
+  async getLoginLockout(): Promise<{ until: number; email: string; attempts: number } | null> {
+    const raw = await this.getItem(Config.STORAGE_KEYS.LOGIN_LOCKOUT);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.until === 'number') {
+        if (parsed.until <= Date.now()) {
+          await this.clearLoginLockout();
+          return null;
+        }
+        return parsed;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
+  async setLoginLockout(until: number, email: string, attempts: number): Promise<void> {
+    await this.setItem(
+      Config.STORAGE_KEYS.LOGIN_LOCKOUT,
+      JSON.stringify({ until, email: email.trim().toLowerCase(), attempts })
+    );
+  },
+
+  async clearLoginLockout(): Promise<void> {
+    await this.removeItem(Config.STORAGE_KEYS.LOGIN_LOCKOUT);
+  },
 };
 
 export default storage;

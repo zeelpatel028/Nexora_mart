@@ -9,13 +9,13 @@ class RateLimiterService:
     Tulsi Mart Enterprise-Grade Rate Limiting & Brute-Force Defense Service.
     Enforces:
     1. Maximum 3 failed login attempts per email + IP.
-    2. 15-minute (900 seconds) lockout with remaining time calculation after 3 wrong attempts.
+    2. 10-minute (600 seconds) lockout with remaining time calculation after 3 wrong attempts.
     3. Global IP rate limiter: 100 requests per minute.
     4. Strict rate limiting for password reset and OTP endpoints.
     5. Seamless high-speed thread-safe in-memory fallback when Redis is offline.
     """
     MAX_FAILED_LOGIN_ATTEMPTS = settings.LOGIN_MAX_FAILED_ATTEMPTS  # 3
-    LOGIN_LOCKOUT_SECONDS = settings.LOGIN_LOCKOUT_SECONDS          # 900s (15 min)
+    LOGIN_LOCKOUT_SECONDS = settings.LOGIN_LOCKOUT_SECONDS          # 600s (10 min)
     GLOBAL_RATE_LIMIT_PER_MINUTE = settings.GLOBAL_RATE_LIMIT_PER_MINUTE  # 100
 
     _lock = threading.Lock()

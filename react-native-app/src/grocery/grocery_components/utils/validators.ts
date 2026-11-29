@@ -6,9 +6,17 @@ export const isValidEmail = (email: string): boolean => {
   return re.test(email.trim());
 };
 
+export const normalizeIndianPhone = (phone: string): string => {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits.slice(2);
+  }
+  return digits;
+};
+
 export const isValidPhone = (phone: string): boolean => {
-  const re = /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]{6,15}$/;
-  return re.test(phone.trim());
+  const digits = normalizeIndianPhone(phone.trim());
+  return /^[6-9]\d{9}$/.test(digits);
 };
 
 export const validatePassword = (password: string): { isValid: boolean; message?: string } => {

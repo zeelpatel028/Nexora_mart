@@ -1,3 +1,4 @@
+import re
 from typing import Optional, Any, Dict
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
@@ -59,6 +60,18 @@ class UserRegisterRequest(BaseModel):
         if isinstance(v, str):
             v = v.strip().lower()
         return v
+
+    @field_validator("phone")
+    @classmethod
+    def validate_indian_phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return v
+        digits = re.sub(r"\D", "", v.strip())
+        if len(digits) == 12 and digits.startswith("91"):
+            digits = digits[2:]
+        if not re.match(r"^[6-9]\d{9}$", digits):
+            raise ValueError("Please enter a valid 10-digit Indian mobile number.")
+        return digits
 
     @model_validator(mode="after")
     def validate_required_fields(self):

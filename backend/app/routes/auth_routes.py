@@ -65,7 +65,7 @@ def login(request: Request, request_data: UserLoginRequest, db: Session = Depend
         plural = "attempt" if attempts_left == 1 else "attempts"
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Incorrect email or password. You have {attempts_left} {plural} left."
+            detail=f"Incorrect email or password. {attempts_left} {plural} remaining."
         )
     except ValueError:
         new_count, attempts_left, lock_time = RateLimiterService.record_failed_login(norm_email, client_ip)
@@ -81,7 +81,7 @@ def login(request: Request, request_data: UserLoginRequest, db: Session = Depend
         plural = "attempt" if attempts_left == 1 else "attempts"
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Incorrect email or password. You have {attempts_left} {plural} left."
+            detail=f"Incorrect email or password. {attempts_left} {plural} remaining."
         )
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)

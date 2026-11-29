@@ -40,6 +40,7 @@ export const Config = {
     STORE_DATA: 'nmart_auth_store',
     API_URL: 'nmart_custom_api_url',
     THEME_MODE: 'nmart_theme_mode',
+    LOGIN_LOCKOUT: 'nmart_login_lockout',
   },
 };
 
