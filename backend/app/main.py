@@ -70,6 +70,13 @@ from app.api.v1.suppliers_router import router as v1_suppliers_router
 from app.api.v1.store_prefixes_router import router as v1_store_prefixes_router
 from app.api.v1.settings_router import router as v1_settings_router
 from app.stores.grocery.router import router as grocery_v1_router
+from app.stores.clothing.routes import router as clothing_v1_router
+from app.stores.medical.routes import router as medical_v1_router
+from app.stores.electronics.routes import router as electronics_v1_router
+from app.stores.plastic.routes import router as plastic_v1_router
+from app.stores.handloom.routes import router as handloom_v1_router
+from app.stores.furniture.routes import router as furniture_v1_router
+from app.stores.agro.routes import router as agro_v1_router
 
 
 def run_db_migrations():
@@ -350,9 +357,21 @@ def create_application() -> FastAPI:
         if settings.API_V1_PREFIX != "/api/v1":
             app.include_router(r, prefix="/api/v1")
 
-    # Store-Wise V1 Grocery Modular Sub-Application
-    app.include_router(grocery_v1_router, prefix="/api/v1/grocery")
-    app.include_router(grocery_v1_router, prefix="/api/grocery")
+    # Store-Wise V1 Modular Sub-Applications (strictly guarded by store type)
+    store_routers = [
+        ("grocery", grocery_v1_router),
+        ("clothing", clothing_v1_router),
+        ("medical", medical_v1_router),
+        ("electronics", electronics_v1_router),
+        ("mobile_electronics", electronics_v1_router),
+        ("plastic", plastic_v1_router),
+        ("handloom", handloom_v1_router),
+        ("furniture", furniture_v1_router),
+        ("agro", agro_v1_router),
+    ]
+    for st_prefix, st_router in store_routers:
+        app.include_router(st_router, prefix=f"/api/v1/{st_prefix}")
+        app.include_router(st_router, prefix=f"/api/{st_prefix}")
 
     @app.get("/", tags=["Root"], operation_id="root_get")
     def root():

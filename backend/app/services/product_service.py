@@ -718,15 +718,18 @@ class ProductService:
             else:
                 query = query.filter(func.lower(Product.status) != "active")
 
-        # Stock filtering via join
-        if stock_filter:
-            query = query.join(Product.inventory_record)
-            if stock_filter == "in_stock":
-                query = query.filter(ProductInventory.current_stock > 0)
-            elif stock_filter == "out_of_stock":
-                query = query.filter(ProductInventory.current_stock <= 0)
-            elif stock_filter == "low_stock":
-                query = query.filter(
+        # Stock filtering via ProductInventory (Product.current_stock is a Python @property delegating to inventory_record)
+        in_stock_only = bool(kwargs.get("in_stock_only", False))
+        if stock_filter or in_stock_only:
+            eff_filter = "in_stock" if in_stock_only else stock_filter
+            if eff_filter == "in_stock":
+                query = query.join(Product.inventory_record).filter(ProductInventory.current_stock > 0)
+            elif eff_filter == "out_of_stock":
+                query = query.outerjoin(Product.inventory_record).filter(
+                    or_(ProductInventory.current_stock.is_(None), ProductInventory.current_stock <= 0)
+                )
+            elif eff_filter == "low_stock":
+                query = query.join(Product.inventory_record).filter(
                     ProductInventory.current_stock > 0,
                     ProductInventory.current_stock <= ProductInventory.minimum_stock
                 )

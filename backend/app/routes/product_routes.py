@@ -249,6 +249,31 @@ def get_active_product_alerts(
     return ProductService.get_active_alerts(db, ctx)
 
 
+@router.get("/available", response_model=List[ProductResponse])
+def list_available_products(
+    search: Optional[str] = None,
+    category_id: Optional[int] = None,
+    page: int = Query(1, ge=1),
+    limit: int = Query(200, ge=1, le=1000),
+    db: Session = Depends(get_db),
+    ctx: StoreContext = Depends(get_current_store_context)
+):
+    """List only active, in-stock products (available_stock > 0) for POS billing."""
+    products, _ = ProductService.list_products(
+        db=db,
+        ctx=ctx,
+        category_id=category_id,
+        search=search,
+        is_active=True,
+        stock_filter="in_stock",
+        sort_by="product_name",
+        sort_order="asc",
+        page=page,
+        limit=limit,
+    )
+    return [_serialize_product(p) for p in products if float(p.current_stock or 0.0) > 0]
+
+
 # --- 2. LIST PRODUCTS (Strict Store Isolation) ---
 @router.get("", response_model=List[ProductResponse], include_in_schema=False)
 @router.get("/", response_model=List[ProductResponse])
@@ -259,6 +284,7 @@ def list_products(
     barcode: Optional[str] = None,
     status_filter: Optional[str] = None,
     stock_filter: Optional[str] = None,
+    in_stock_only: bool = False,
     is_active: Optional[str] = Query(None, description="Active status filter: true/false/1/0"),
     sort_by: str = Query("created_at"),
     sort_order: str = Query("desc"),
@@ -272,12 +298,16 @@ def list_products(
     Strictly isolated: Store A cannot view Store B products.
     """
     active_bool = _parse_bool(is_active)
+    if in_stock_only:
+        stock_filter = "in_stock"
+        if active_bool is None:
+            active_bool = True
     limit = min(max(1, limit), 1000)
     page = max(1, page)
     sort_by_str = getattr(sort_by, "default", sort_by) or "created_at"
     sort_order_str = getattr(sort_order, "default", sort_order) or "desc"
 
-    cache_key = f"{category_id}:{brand_id}:{search}:{barcode}:{status_filter}:{stock_filter}:{active_bool}:{sort_by_str}:{sort_order_str}:{page}:{limit}"
+    cache_key = f"{category_id}:{brand_id}:{search}:{barcode}:{status_filter}:{stock_filter}:{in_stock_only}:{active_bool}:{sort_by_str}:{sort_order_str}:{page}:{limit}"
     cached = CacheService.get_products_list(ctx.store_id, cache_key)
     if cached is not None:
         return cached

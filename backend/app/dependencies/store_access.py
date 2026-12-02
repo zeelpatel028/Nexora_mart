@@ -6,7 +6,12 @@ from .auth import get_current_user
 from ..models.user import User
 from ..models.store import Store
 from ..models.store_user import StoreUser
-from ..middleware.store_auth import StoreContext, get_current_store_context
+from ..middleware.store_auth import (
+    StoreContext,
+    get_current_store_context,
+    canonicalize_store_type,
+    require_store_type,
+)
 
 
 def get_current_store(
@@ -51,4 +56,11 @@ def verify_store_access(
     )
 
 
-__all__ = ["get_current_store", "verify_store_access", "get_current_store_context", "StoreContext"]
+__all__ = [
+    "get_current_store",
+    "verify_store_access",
+    "get_current_store_context",
+    "StoreContext",
+    "canonicalize_store_type",
+    "require_store_type",
+]

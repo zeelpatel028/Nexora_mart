@@ -33,8 +33,9 @@ class InvoiceCreate(BaseModel):
     customer_address: Optional[str] = None
     items: List[InvoiceItemCreate] = Field(..., min_length=1)
     discount_amount: Optional[float] = 0.0
-    paid_amount: Optional[float] = 0.0
+    paid_amount: Optional[float] = None
     payment_method: Optional[str] = "CASH"
+    idempotency_key: Optional[str] = None
     notes: Optional[str] = None
 
 class InvoiceResponse(BaseModel):

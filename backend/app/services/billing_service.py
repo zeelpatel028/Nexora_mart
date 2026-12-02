@@ -3,14 +3,42 @@ from typing import List, Optional, Tuple, Dict, Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from ..models.invoice import Invoice, InvoiceItem
-from ..models.product import Product
+from ..models.product import Product, ProductInventory
 from ..models.inventory import Inventory, ProductStock
 from ..models.partner import Customer, DebitCustomer
 from ..models.ledger import CustomerLedger, StockMovementRecord, InvoicePayment
 from ..models.store import Store
 from ..models.user import User
 from ..services.prefix_service import PrefixService
+from ..services.cache_service import CacheService
 from ..schemas.invoice_schema import InvoiceCreate
+
+
+_PAYMENT_METHOD_ALIASES = {
+    "CASH": "CASH",
+    "UPI": "UPI",
+    "UPI / QR": "UPI",
+    "CARD": "CARD",
+    "CREDIT/DEBIT CARD": "CARD",
+    "CREDIT_DEBIT_CARD": "CARD",
+    "DEBIT / CREDIT CARD": "CARD",
+    "KHATA": "KHATA",
+    "DEBIT": "KHATA",
+    "DEBIT (KHATA)": "KHATA",
+    "DEBIT_CUSTOMER": "KHATA",
+    "STORE KHATA (CREDIT)": "KHATA",
+    "CREDIT": "KHATA",
+}
+
+
+def normalize_payment_method(raw: Optional[str]) -> str:
+    key = (raw or "CASH").strip().upper()
+    if key in _PAYMENT_METHOD_ALIASES:
+        return _PAYMENT_METHOD_ALIASES[key]
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Unsupported payment method. Choose Cash, UPI, Credit/Debit Card, or Debit (Khata).",
+    )
 
 
 class BillingService:
@@ -50,16 +78,37 @@ class BillingService:
         if not data.items:
             raise HTTPException(status_code=400, detail="Cannot generate bill with empty item list.")
 
-        # 1. Generate unique invoice number
-        invoice_number = PrefixService.generate_id(db, store.id, "invoice")
+        payment_method = normalize_payment_method(data.payment_method)
+
+        # Idempotent duplicate-bill protection
+        idem_key = (getattr(data, "idempotency_key", None) or "").strip()
+        if idem_key:
+            existing_inv = db.query(Invoice).filter(
+                Invoice.store_id == store.id,
+                Invoice.notes.contains(f"[IDEM:{idem_key}]")
+            ).first()
+            if existing_inv:
+                return cls.get_invoice_detail(db, store.id, existing_inv.id)
 
         # 2. Check Customer & Khata status
         customer = None
         if data.customer_id:
             customer = db.query(Customer).filter(
                 Customer.id == data.customer_id,
-                Customer.store_id == store.id
-            ).first()
+                Customer.store_id == store.id,
+                Customer.is_active == True,
+            ).with_for_update().first()
+            if not customer:
+                raise HTTPException(status_code=404, detail="Selected customer not found in your store.")
+
+        if payment_method == "KHATA" and not customer:
+            raise HTTPException(
+                status_code=400,
+                detail="Debit (Khata) billing requires selecting an existing customer."
+            )
+
+        # 1. Generate unique invoice number
+        invoice_number = PrefixService.generate_id(db, store.id, "invoice")
 
         customer_name = customer.name if customer else (data.customer_name or "Walk-in Customer")
         customer_phone = customer.phone if customer else (data.customer_phone or "")
@@ -73,23 +122,40 @@ class BillingService:
         for item_data in data.items:
             product = db.query(Product).filter(
                 Product.id == item_data.product_id,
-                Product.store_id == store.id
+                Product.store_id == store.id,
+                Product.is_active == True,
             ).with_for_update().first()
 
             if not product:
                 raise HTTPException(status_code=404, detail=f"Product '{item_data.product_id}' not found.")
 
-            # Validate and decrement stock
-            current_qty = product.current_stock or 0.0
-            if current_qty < item_data.quantity:
+            # Validate and decrement stock across stock tables
+            inv_rec = db.query(ProductInventory).filter(
+                ProductInventory.product_id == product.id
+            ).first()
+            prod_stock = db.query(ProductStock).filter(
+                ProductStock.store_id == store.id,
+                ProductStock.product_id == product.id
+            ).first()
+            current_qty = float(
+                product.current_stock
+                if product.current_stock is not None
+                else (inv_rec.current_stock if inv_rec else (prod_stock.quantity if prod_stock else 0.0))
+            )
+            if current_qty <= 0 or current_qty < item_data.quantity:
                 raise HTTPException(
                     status_code=400,
                     detail=f"Insufficient stock for '{product.name}'. Available: {current_qty}, Requested: {item_data.quantity}"
                 )
 
-            # Atomic Stock update on Product
-            prev_stock = current_qty
-            product.current_stock = max(0.0, current_qty - item_data.quantity)
+            # Atomic Stock update on Product & synchronized inventory tables
+            new_qty = max(0.0, round(current_qty - item_data.quantity, 4))
+            product.current_stock = new_qty
+            if inv_rec is not None:
+                inv_rec.current_stock = new_qty
+                inv_rec.last_stock_update = datetime.datetime.now(datetime.timezone.utc)
+            if prod_stock is not None:
+                prod_stock.quantity = new_qty
 
             # Update Inventory table
             inv = db.query(Inventory).filter(
@@ -97,7 +163,7 @@ class BillingService:
                 Inventory.product_id == product.id
             ).first()
             if inv:
-                inv.quantity = max(0.0, inv.quantity - item_data.quantity)
+                inv.quantity = new_qty
 
             # Record stock movement audit log
             movement = StockMovementRecord(
@@ -111,9 +177,12 @@ class BillingService:
             db.add(movement)
 
             # Calculate item line totals
-            line_total = item_data.quantity * item_data.selling_price
+            line_total = round(item_data.quantity * item_data.selling_price, 2)
             subtotal += line_total
-            taxable, gst = cls.calculate_gst_breakdown(line_total, item_data.gst_rate or 0.0)
+            item_gst = item_data.gst_rate if item_data.gst_rate is not None else (
+                float(product.pricing.gst_rate) if getattr(product, "pricing", None) and product.pricing.gst_rate else 0.0
+            )
+            taxable, gst = cls.calculate_gst_breakdown(line_total, item_gst)
             total_taxable += taxable
             total_gst += gst
 
@@ -123,25 +192,41 @@ class BillingService:
                 "quantity": item_data.quantity,
                 "unit": item_data.unit or product.unit or "Piece",
                 "selling_price": item_data.selling_price,
-                "gst_rate": item_data.gst_rate or 0.0,
+                "gst_rate": item_gst,
                 "taxable_amount": taxable,
                 "gst_amount": gst,
                 "total_amount": line_total
             })
 
         # Apply discount
-        discount = data.discount_amount or 0.0
-        grand_total = max(0.0, subtotal - discount)
-        paid_amount = min(grand_total, max(0.0, data.paid_amount or 0.0))
-        pending_amount = max(0.0, grand_total - paid_amount)
+        discount = min(float(data.discount_amount or 0.0), subtotal)
+        grand_total = round(max(0.0, subtotal - discount), 2)
 
-        # Determine payment status
-        if paid_amount >= grand_total:
-            payment_status = "PAID"
-        elif paid_amount > 0:
-            payment_status = "PARTIAL"
-        else:
+        # Payment logic:
+        # - Debit (Khata): force paid_amount = 0.0, entire grand_total becomes outstanding, status = UNPAID
+        # - Cash / UPI / Card: mark PAID when full amount received (defaults to full amount if omitted)
+        if payment_method == "KHATA":
+            paid_amount = 0.0
+            pending_amount = grand_total
             payment_status = "UNPAID"
+            eff_cust_type = "KHATA"
+        else:
+            eff_cust_type = "WALK_IN" if not customer else (data.customer_type or "WALK_IN").upper()
+            raw_paid = grand_total if data.paid_amount is None else float(data.paid_amount)
+            paid_amount = round(min(grand_total, max(0.0, raw_paid)), 2)
+            pending_amount = round(max(0.0, grand_total - paid_amount), 2)
+            if paid_amount >= grand_total:
+                payment_status = "PAID"
+            elif paid_amount > 0:
+                payment_status = "PARTIAL"
+            else:
+                payment_status = "UNPAID"
+
+        note_parts = [f"TYPE:{eff_cust_type}", f"Customer: {customer_name}"]
+        if data.notes:
+            note_parts.append(data.notes.strip())
+        if idem_key:
+            note_parts.append(f"[IDEM:{idem_key}]")
 
         # 4. Save Invoice
         invoice = Invoice(
@@ -152,11 +237,11 @@ class BillingService:
             subtotal=round(subtotal, 2),
             tax_amount=round(total_gst, 2),
             discount_amount=round(discount, 2),
-            total_amount=round(grand_total, 2),
-            paid_amount=round(paid_amount, 2),
+            total_amount=grand_total,
+            paid_amount=paid_amount,
             payment_status=payment_status,
-            payment_method=data.payment_method or "CASH",
-            notes=f"TYPE:{data.customer_type} | Customer: {customer_name} | {data.notes or ''}",
+            payment_method=payment_method,
+            notes=" | ".join(note_parts),
         )
         db.add(invoice)
         db.flush()
@@ -166,7 +251,7 @@ class BillingService:
             inv_item = InvoiceItem(
                 store_id=store.id,
                 invoice_id=invoice.id,
-                product_id=it["product_id"],
+                product_id=int(it["product_id"]),
                 quantity=it["quantity"],
                 unit_price=it["selling_price"],
                 discount=0.0,
@@ -175,22 +260,40 @@ class BillingService:
             )
             db.add(inv_item)
 
-        # 6. Save Payment entry
+        # 6. Save Payment entry ONLY when paid_amount > 0
         if paid_amount > 0:
             payment_rec = InvoicePayment(
                 store_id=store.id,
                 invoice_id=invoice.id,
                 amount=paid_amount,
-                payment_method=data.payment_method or "CASH",
+                payment_method=payment_method,
                 payment_date=datetime.datetime.now(datetime.timezone.utc),
                 notes=f"Initial payment for {invoice_number}"
             )
             db.add(payment_rec)
 
-        # 7. Update Customer Ledger if Khata Customer
-        if customer and (data.customer_type == "KHATA" or pending_amount > 0):
-            # Customer balance increases by unpaid portion
-            customer.balance = (customer.balance or 0.0) + pending_amount
+        # 7. Update Customer Balance & Khata Ledger if Khata or pending balance > 0
+        if customer and (payment_method == "KHATA" or pending_amount > 0):
+            now_utc = datetime.datetime.now(datetime.timezone.utc)
+            customer.balance = round(float(customer.balance or 0.0) + pending_amount, 2)
+
+            deb = db.query(DebitCustomer).filter(
+                DebitCustomer.customer_id == customer.id,
+                DebitCustomer.store_id == store.id
+            ).first()
+            if deb:
+                deb.outstanding_balance = round(float(deb.outstanding_balance or 0.0) + pending_amount, 2)
+                deb.last_payment_date = now_utc
+            else:
+                db.add(DebitCustomer(
+                    store_id=store.id,
+                    customer_id=customer.id,
+                    total_credit_limit=float(customer.credit_limit or 10000.0),
+                    outstanding_balance=pending_amount,
+                    last_payment_date=now_utc,
+                    status="ACTIVE"
+                ))
+
             ledger_entry = CustomerLedger(
                 store_id=store.id,
                 customer_id=customer.id,
@@ -200,26 +303,35 @@ class BillingService:
                 debit=grand_total,
                 credit=paid_amount,
                 balance=customer.balance,
-                description=f"Bill #{invoice_number} (Paid: ₹{paid_amount:,.2f}, Pending: ₹{pending_amount:,.2f})"
+                description=f"Bill #{invoice_number} ({payment_method} - Paid: ₹{paid_amount:,.2f}, Balance: ₹{pending_amount:,.2f})"
             )
             db.add(ledger_entry)
 
         db.commit()
         db.refresh(invoice)
 
+        try:
+            CacheService.invalidate_products_cache(store.id)
+            CacheService.invalidate_dashboard_summary(store.id)
+            CacheService.invalidate_sales_analytics(store.id)
+        except Exception:
+            pass
+
         # Store branding for invoice template
-        owner_name = store.owner.first_name if store.owner else ""
         address = store.addresses[0].address_line1 if store.addresses else ""
         phone = store.owner.phone if store.owner else ""
 
         return {
             "success": True,
             "message": f"Bill {invoice_number} generated successfully.",
+            "id": invoice.id,
             "invoice_id": invoice.id,
             "invoice_number": invoice_number,
             "invoice_date": invoice.invoice_date.isoformat(),
+            "customer_id": customer.id if customer else None,
             "customer_name": customer_name,
             "customer_phone": customer_phone,
+            "customer_balance": round(float(customer.balance or 0.0), 2) if customer else 0.0,
             "store_name": store.name,
             "store_address": address,
             "store_phone": phone,
@@ -227,12 +339,16 @@ class BillingService:
             "subtotal": round(subtotal, 2),
             "taxable_amount": round(total_taxable, 2),
             "gst_amount": round(total_gst, 2),
+            "tax_amount": round(total_gst, 2),
             "discount_amount": round(discount, 2),
-            "grand_total": round(grand_total, 2),
-            "paid_amount": round(paid_amount, 2),
-            "pending_amount": round(pending_amount, 2),
+            "grand_total": grand_total,
+            "total_amount": grand_total,
+            "paid_amount": paid_amount,
+            "pending_amount": pending_amount,
+            "remaining_amount": pending_amount,
+            "balance_amount": pending_amount,
             "payment_status": payment_status,
-            "payment_method": data.payment_method,
+            "payment_method": payment_method,
             "items": processed_items
         }
 

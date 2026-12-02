@@ -6,7 +6,7 @@ import uuid
 import datetime
 
 from ..database.connection import get_db
-from ..middleware.store_auth import get_current_store_context, StoreContext
+from ..middleware.store_auth import get_current_store_context, StoreContext, require_store_type
 from ..models.store_specific_products import (
     ElectronicsProduct,
     ElectronicsProductDetail,
@@ -15,7 +15,7 @@ from ..models.store_specific_products import (
 from ..models.product import Product, ProductPricing, ProductInventory
 from ..services.product_validation_service import ProductValidationService
 
-router = APIRouter(prefix="/electronics/products", tags=["Electronics Products"])
+router = APIRouter(prefix="/electronics/products", tags=["Electronics Products"], dependencies=[Depends(require_store_type("electronics"))])
 
 
 @router.get("", response_model=List[Dict[str, Any]], include_in_schema=False)

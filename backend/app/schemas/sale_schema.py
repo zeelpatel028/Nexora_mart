@@ -32,8 +32,9 @@ class SaleCreate(BaseModel):
     invoice_number: Optional[str] = None  # Auto-generated if omitted
     tax_amount: float = 0.0
     discount_amount: float = 0.0
-    paid_amount: float = 0.0
-    payment_method: str = "CASH"  # 'CASH', 'UPI', 'BANK_TRANSFER', 'DEBIT_CUSTOMER', 'CARD'
+    paid_amount: Optional[float] = None
+    payment_method: str = "CASH"  # 'CASH', 'UPI', 'CARD', 'KHATA'
+    idempotency_key: Optional[str] = None
     notes: Optional[str] = None
     items: List[SaleItemCreate]
 

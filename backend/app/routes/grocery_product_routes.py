@@ -6,13 +6,13 @@ import uuid
 import datetime
 
 from ..database.connection import get_db
-from ..middleware.store_auth import get_current_store_context, StoreContext
+from ..middleware.store_auth import get_current_store_context, StoreContext, require_store_type
 from app.stores.grocery.grocery_product.models import GroceryProduct, GroceryProductBatch
 from app.models.store_specific_products import GroceryProductDetail
 from ..models.product import Product, ProductPricing, ProductInventory
 from ..services.product_validation_service import ProductValidationService
 
-router = APIRouter(prefix="/grocery/products", tags=["Grocery Products"])
+router = APIRouter(prefix="/grocery/products", tags=["Grocery Products"], dependencies=[Depends(require_store_type("grocery"))])
 
 
 @router.get("", response_model=List[Dict[str, Any]], include_in_schema=False)

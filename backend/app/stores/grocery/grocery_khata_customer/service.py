@@ -22,7 +22,7 @@ class GroceryKhataCustomerService:
 
         pending_bills = db.query(
             func.count(GroceryBill.id).label("count"),
-            func.sum(GroceryBill.grand_total).label("total")
+            func.sum(GroceryBill.grand_total - func.coalesce(GroceryBill.paid_amount, 0.0)).label("total")
         ).filter(
             GroceryBill.store_id == store_id,
             GroceryBill.customer_type == "khata",
@@ -88,7 +88,7 @@ class GroceryKhataCustomerService:
             unpaid_bills_agg = db.query(
                 GroceryBill.customer_id,
                 func.count(GroceryBill.id).label("pending_bills"),
-                func.sum(GroceryBill.grand_total).label("pending_amt")
+                func.sum(GroceryBill.grand_total - func.coalesce(GroceryBill.paid_amount, 0.0)).label("pending_amt")
             ).filter(
                 GroceryBill.store_id == store_id,
                 GroceryBill.customer_id.in_(cust_ids),
@@ -171,7 +171,10 @@ class GroceryKhataCustomerService:
         total_bills = len(all_bills)
         total_amount = sum(float(b.grand_total or 0.0) for b in all_bills)
         pending_bills = [b for b in all_bills if b.payment_status == "unpaid"]
-        pending_amount = sum(float(b.grand_total or 0.0) for b in pending_bills)
+        pending_amount = sum(
+            max(0.0, float(b.grand_total or 0.0) - float(b.paid_amount or 0.0))
+            for b in pending_bills
+        )
 
         filtered_bills = all_bills
         if tab_filter == "paid":
@@ -180,7 +183,41 @@ class GroceryKhataCustomerService:
             filtered_bills = pending_bills
 
         paid_bills = [b for b in all_bills if b.payment_status == "paid"]
-        total_paid = sum(float(b.grand_total or 0.0) for b in paid_bills)
+        total_paid = sum(float(b.paid_amount if b.paid_amount is not None else b.grand_total or 0.0) for b in paid_bills)
+
+        khata_payments = db.query(GroceryPayment).filter(
+            GroceryPayment.store_id == store_id,
+            GroceryPayment.reference_type == "khata",
+            GroceryPayment.reference_id == customer.id,
+        ).order_by(GroceryPayment.payment_date.desc()).all()
+
+        history_entries = [
+            {
+                "id": f"bill-{b.id}",
+                "invoice_code": b.invoice_code,
+                "type": "DEBIT",
+                "amount": float(b.grand_total or 0.0),
+                "paid_amount": float(b.paid_amount or 0.0),
+                "payment_method": b.payment_method,
+                "payment_status": b.payment_status,
+                "created_at": str(b.created_at),
+            }
+            for b in all_bills
+            if b.customer_type == "khata" or (b.payment_method or "").upper() == "KHATA"
+        ] + [
+            {
+                "id": f"pay-{p.id}",
+                "invoice_code": p.reference_code,
+                "type": "CREDIT",
+                "amount": float(p.amount or 0.0),
+                "paid_amount": float(p.amount or 0.0),
+                "payment_method": p.payment_method,
+                "payment_status": "paid",
+                "created_at": str(p.payment_date),
+            }
+            for p in khata_payments
+        ]
+        history_entries.sort(key=lambda x: x["created_at"], reverse=True)
 
         return {
             "customer": {
@@ -214,6 +251,7 @@ class GroceryKhataCustomerService:
                 }
                 for b in paid_bills
             ],
+            "transactions": history_entries,
             "bills": [
                 {
                     "id": b.id,

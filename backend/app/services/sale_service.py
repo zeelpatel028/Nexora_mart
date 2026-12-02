@@ -7,10 +7,13 @@ from ..models.product import Product
 from ..models.inventory import ProductStock, StockAdjustment
 from ..models.partner import Customer, DebitCustomer
 from ..models.finance import Payment
+from ..models.ledger import CustomerLedger
 from ..models.store import Store, DocumentSequence
 from ..models.user import User
 from ..schemas.sale_schema import SaleCreate
 from ..category_rules.rule_registry import CategoryRuleRegistry
+from .billing_service import normalize_payment_method
+from .prefix_service import PrefixService
 
 class SaleService:
     @staticmethod
@@ -172,10 +175,29 @@ class SaleService:
             raise HTTPException(status_code=400, detail="Sale must contain at least one line item.")
 
         now = datetime.datetime.now(datetime.timezone.utc)
-        payment_method = (request.payment_method or "CASH").upper()
+        payment_method = normalize_payment_method(request.payment_method)
+
+        # Idempotent duplicate-bill protection
+        idem_key = (getattr(request, "idempotency_key", None) or "").strip()
+        if idem_key:
+            existing_inv = db.query(Invoice).filter(
+                Invoice.store_id == store.id,
+                Invoice.notes.contains(f"[IDEM:{idem_key}]")
+            ).first()
+            if existing_inv:
+                return SaleService.get_sale_detail(db, store.id, existing_inv.id)
 
         # 1. Resolve or auto-register customer
         customer_id = request.customer_id
+        if customer_id:
+            existing_cust = db.query(Customer).filter(
+                Customer.id == customer_id,
+                Customer.store_id == store.id,
+                Customer.is_active == True,
+            ).first()
+            if not existing_cust:
+                raise HTTPException(status_code=404, detail="Selected customer not found in your store.")
+
         if not customer_id and request.customer_name and request.customer_name.strip():
             existing_cust = None
             if request.customer_phone and request.customer_phone.strip():
@@ -198,25 +220,15 @@ class SaleService:
                 db.flush()
                 customer_id = new_cust.id
 
-        # If payment is DEBIT_CUSTOMER, customer selection is required
-        if payment_method == "DEBIT_CUSTOMER" and not customer_id:
+        # If payment is KHATA, customer selection is required
+        if payment_method == "KHATA" and not customer_id:
             raise HTTPException(
                 status_code=400,
-                detail="Debit Customer (Credit / Khata) sale requires selecting or entering a customer name."
+                detail="Debit (Khata) billing requires selecting a customer."
             )
 
-        # 2. Generate sequential invoice number via document_sequences
-        seq = db.query(DocumentSequence).filter(
-            DocumentSequence.store_id == store.id,
-            DocumentSequence.document_type == "INVOICE"
-        ).first()
-
-        if seq:
-            invoice_num = f"{seq.prefix}-{seq.next_number:0{seq.padding}d}"
-            seq.next_number += 1
-        else:
-            count = db.query(Invoice).filter(Invoice.store_id == store.id).count() + 1
-            invoice_num = request.invoice_number or f"INV-{now.strftime('%Y%m%d')}-{count:04d}"
+        # 2. Generate unique sequential invoice number
+        invoice_num = request.invoice_number or PrefixService.generate_id(db, store.id, "invoice")
 
         subtotal = 0.0
         prepared_items = []
@@ -226,7 +238,7 @@ class SaleService:
                 Product.id == item.product_id,
                 Product.store_id == store.id,
                 Product.is_active == True
-            ).first()
+            ).with_for_update().first()
             if not product:
                 raise HTTPException(status_code=404, detail=f"Product ID {item.product_id} not found in this store.")
 
@@ -235,8 +247,13 @@ class SaleService:
                 ProductStock.product_id == product.id
             ).first()
 
-            available_qty = stock.quantity if stock else (product.current_stock or 0.0)
-            if available_qty < item.quantity and not (store.configuration and store.configuration.allow_negative_stock):
+            inv_rec = getattr(product, "inventory_record", None)
+            available_qty = float(
+                product.current_stock
+                if product.current_stock is not None
+                else (inv_rec.current_stock if inv_rec else (stock.quantity if stock else 0.0))
+            )
+            if available_qty <= 0 or available_qty < item.quantity:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"Insufficient stock for '{product.name or product.product_name}'. Available: {available_qty}, Requested: {item.quantity}"
@@ -256,16 +273,12 @@ class SaleService:
         total_amount = max(0.0, round(total_amount, 2))
 
         # Determine paid amount and payment status
-        if payment_method == "DEBIT_CUSTOMER":
-            paid_amount = float(request.paid_amount or 0.0)
-            if paid_amount >= total_amount and total_amount > 0:
-                pay_status = "PAID"
-            elif paid_amount > 0:
-                pay_status = "PARTIAL"
-            else:
-                pay_status = "DEBIT"
+        if payment_method == "KHATA":
+            paid_amount = 0.0
+            pay_status = "UNPAID"
         else:
-            paid_amount = float(request.paid_amount) if request.paid_amount is not None else total_amount
+            raw_paid = total_amount if request.paid_amount is None else float(request.paid_amount)
+            paid_amount = round(min(total_amount, max(0.0, raw_paid)), 2)
             if paid_amount >= total_amount:
                 pay_status = "PAID"
             elif paid_amount > 0:
@@ -273,20 +286,24 @@ class SaleService:
             else:
                 pay_status = "UNPAID"
 
+        notes_str = (request.notes or "").strip()
+        if idem_key:
+            notes_str = f"{notes_str} | [IDEM:{idem_key}]".strip(" |")
+
         # Create Invoice
         invoice = Invoice(
             store_id=store.id,
             customer_id=customer_id,
             invoice_number=invoice_num,
             invoice_date=now,
-            subtotal=subtotal,
-            tax_amount=request.tax_amount or 0.0,
-            discount_amount=request.discount_amount or 0.0,
+            subtotal=round(subtotal, 2),
+            tax_amount=round(request.tax_amount or 0.0, 2),
+            discount_amount=round(request.discount_amount or 0.0, 2),
             total_amount=total_amount,
             paid_amount=paid_amount,
             payment_status=pay_status,
             payment_method=payment_method,
-            notes=request.notes
+            notes=notes_str or None
         )
         db.add(invoice)
         db.flush()
@@ -353,15 +370,15 @@ class SaleService:
             )
             db.add(payment)
 
-        # Update customer balance and debit_customers if credit/partial
-        unpaid = total_amount - paid_amount
-        if customer_id and unpaid > 0:
+        # Update customer balance, debit_customers, and Khata ledger if credit/partial
+        unpaid = round(max(0.0, total_amount - paid_amount), 2)
+        if customer_id and (payment_method == "KHATA" or unpaid > 0):
             cust = db.query(Customer).filter(Customer.id == customer_id, Customer.store_id == store.id).first()
             if cust:
-                cust.balance = float(cust.balance or 0.0) + unpaid
+                cust.balance = round(float(cust.balance or 0.0) + unpaid, 2)
                 deb = db.query(DebitCustomer).filter(DebitCustomer.customer_id == cust.id, DebitCustomer.store_id == store.id).first()
                 if deb:
-                    deb.outstanding_balance = float(deb.outstanding_balance or 0.0) + unpaid
+                    deb.outstanding_balance = round(float(deb.outstanding_balance or 0.0) + unpaid, 2)
                     deb.last_payment_date = now
                 else:
                     deb = DebitCustomer(
@@ -374,12 +391,25 @@ class SaleService:
                     )
                     db.add(deb)
 
+                db.add(CustomerLedger(
+                    store_id=store.id,
+                    customer_id=cust.id,
+                    transaction_type="SALE",
+                    reference_type="INVOICE",
+                    reference_id=invoice.invoice_number,
+                    debit=total_amount,
+                    credit=paid_amount,
+                    balance=cust.balance,
+                    description=f"Bill #{invoice.invoice_number} ({payment_method} - Paid: ₹{paid_amount:,.2f}, Balance: ₹{unpaid:,.2f})"
+                ))
+
         db.commit()
         db.refresh(invoice)
 
-        # Invalidate dashboard summary and sales analytics caches
+        # Invalidate products, dashboard summary, and sales analytics caches
         try:
             from .cache_service import CacheService
+            CacheService.invalidate_products_cache(store.id)
             CacheService.invalidate_dashboard_summary(store.id)
             CacheService.invalidate_sales_analytics(store.id)
         except Exception:

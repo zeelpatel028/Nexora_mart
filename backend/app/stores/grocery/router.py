@@ -12,7 +12,8 @@ Mounts all grocery features under /api/v1/grocery:
 - /lookup (grocery_lookup)
 - /dashboard (dashboard & reports)
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from ...dependencies.store_access import require_store_type
 from .grocery_product.router import router as product_router
 from .grocery_supplier.router import router as supplier_router
 from .grocery_purchase_order.router import router as purchase_order_router
@@ -27,7 +28,7 @@ from .grocery_returns.router import router as returns_router
 from .grocery_employees.router import router as employees_router
 from .dashboard_router import router as dashboard_router
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_store_type("grocery"))])
 
 router.include_router(product_router)
 router.include_router(supplier_router)

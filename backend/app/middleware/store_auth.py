@@ -28,6 +28,10 @@ class StoreContext:
         return "grocery"
 
     @property
+    def canonical_store_type(self) -> str:
+        return canonicalize_store_type(self.store_type_code)
+
+    @property
     def can_manage_products(self) -> bool:
         return self.role in ("OWNER", "ADMIN", "MANAGER")
 
@@ -50,6 +54,49 @@ class StoreContext:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Role '{self.role}' does not have permission to delete products."
             )
+
+
+def canonicalize_store_type(raw: Optional[str]) -> str:
+    """Normalize any store_type / shop_category value to one of the 8 canonical store keys."""
+    if not raw or not isinstance(raw, str):
+        return "grocery"
+    cleaned = raw.strip().lower()
+    if cleaned in ("grocery", "clothing", "medical", "electronics", "plastic", "handloom", "furniture", "agro"):
+        return cleaned
+    if cleaned in ("mobile_electronics", "mobile", "gadget") or "elect" in cleaned or "mobile" in cleaned:
+        return "electronics"
+    if "cloth" in cleaned or "garment" in cleaned or "apparel" in cleaned or "footwear" in cleaned:
+        return "clothing"
+    if "medic" in cleaned or "pharm" in cleaned or "chemist" in cleaned:
+        return "medical"
+    if "plast" in cleaned or "hardware" in cleaned or "stationery" in cleaned:
+        return "plastic"
+    if "handloom" in cleaned or "textile" in cleaned or "saree" in cleaned:
+        return "handloom"
+    if "furnit" in cleaned or "wood" in cleaned or "sofa" in cleaned:
+        return "furniture"
+    if "agro" in cleaned or "kisan" in cleaned or "fertiliz" in cleaned or "seed" in cleaned:
+        return "agro"
+    return "grocery"
+
+
+def require_store_type(*allowed_types: str):
+    """
+    FastAPI dependency enforcing store-type isolation.
+    Uses the authenticated user's DB-backed store type (never trusts client headers/params).
+    """
+    allowed = {canonicalize_store_type(t) for t in allowed_types}
+
+    def _checker(ctx: StoreContext = Depends(get_current_store_context)) -> StoreContext:
+        actual = canonicalize_store_type(ctx.store_type_code)
+        if actual not in allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Access denied: '{actual}' stores cannot access {', '.join(sorted(allowed))} store APIs.",
+            )
+        return ctx
+
+    return _checker
 
 
 def get_current_store_context(
