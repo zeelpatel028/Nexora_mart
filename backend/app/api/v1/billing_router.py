@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 from ...api.dependencies import get_db, get_current_user, get_current_store
 from ...models.user import User
@@ -7,6 +7,7 @@ from ...models.store import Store
 from ...schemas.invoice_schema import InvoiceCreate, InvoiceResponse
 from ...services.billing_service import BillingService
 from ...services.sale_service import SaleService
+from ...utils.pdf import generate_invoice_pdf
 
 router = APIRouter(prefix="/billing", tags=["Billing & Invoices"])
 
@@ -62,3 +63,20 @@ def get_invoice_detail(
 ):
     """Fetch complete invoice data formatted for printable templates, sharing, and PDF generation."""
     return BillingService.get_invoice_detail(db, store.id, invoice_id)
+
+
+@router.get("/invoices/{invoice_id}/pdf")
+def get_invoice_pdf(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    store: Store = Depends(get_current_store),
+    user: User = Depends(get_current_user)
+):
+    """Generate and download invoice PDF rendered with the bill's saved template."""
+    data = BillingService.get_invoice_detail(db, store.id, invoice_id)
+    pdf_bytes = generate_invoice_pdf(data)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"inline; filename=invoice_{invoice_id}.pdf"},
+    )

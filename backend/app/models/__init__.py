@@ -13,6 +13,8 @@ from .store import (
     StoreBusinessDetails,
     StoreConfiguration,
     DocumentSequence,
+    StoreBankDetails,
+    StoreInvoicePreference,
 )
 from .product import (
     Unit,

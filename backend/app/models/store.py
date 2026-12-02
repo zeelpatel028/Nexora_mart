@@ -78,6 +78,8 @@ class Store(Base):
     categories = relationship("Category", back_populates="store", cascade="all, delete-orphan")
     store_users = relationship("StoreUser", back_populates="store", cascade="all, delete-orphan")
     store_settings = relationship("StoreSetting", back_populates="store", uselist=False, cascade="all, delete-orphan")
+    bank_details = relationship("StoreBankDetails", back_populates="store", uselist=False, cascade="all, delete-orphan")
+    invoice_preference = relationship("StoreInvoicePreference", back_populates="store", uselist=False, cascade="all, delete-orphan")
     product_categories = relationship("ProductCategory", back_populates="store", cascade="all, delete-orphan")
     product_stock = relationship("ProductStock", back_populates="store", cascade="all, delete-orphan")
     customers = relationship("Customer", back_populates="store", cascade="all, delete-orphan")
@@ -200,3 +202,38 @@ class DocumentSequence(Base):
     updated_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc), onupdate=lambda: datetime.datetime.now(datetime.timezone.utc))
 
     store = relationship("Store", back_populates="sequences")
+
+
+class StoreBankDetails(Base):
+    __tablename__ = "store_bank_details"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    store_id = Column(Integer, ForeignKey("stores.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    account_holder_name = Column(String(150), nullable=True)
+    bank_name = Column(String(150), nullable=True)
+    account_number = Column(String(80), nullable=True)
+    ifsc_code = Column(String(30), nullable=True)
+    branch_name = Column(String(150), nullable=True)
+    upi_id = Column(String(120), nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc), onupdate=lambda: datetime.datetime.now(datetime.timezone.utc))
+
+    store = relationship("Store", back_populates="bank_details")
+
+
+class StoreInvoicePreference(Base):
+    __tablename__ = "store_invoice_preferences"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    store_id = Column(Integer, ForeignKey("stores.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    template_id = Column(String(50), default="modern_orange", nullable=False)
+    show_store_address = Column(Boolean, default=True, nullable=False)
+    show_owner_contact = Column(Boolean, default=True, nullable=False)
+    show_gst = Column(Boolean, default=True, nullable=False)
+    show_bank_details = Column(Boolean, default=True, nullable=False)
+    show_khata_balance = Column(Boolean, default=True, nullable=False)
+    footer_note = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc), onupdate=lambda: datetime.datetime.now(datetime.timezone.utc))
+
+    store = relationship("Store", back_populates="invoice_preference")

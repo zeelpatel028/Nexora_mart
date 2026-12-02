@@ -92,10 +92,11 @@ class StoreService:
                 )
 
             store = Store(
-                name=f"{user.first_name}'s {category.name}",
+                name="",
                 shop_category_id=category.id,
                 user_id=user.id,
                 code=f"STORE-{user.id:03d}",
+                store_category="",
                 currency="INR",
                 currency_symbol="₹",
                 is_active=True
@@ -104,37 +105,7 @@ class StoreService:
             db.commit()
             db.refresh(store)
 
-            # Store owner details
-            owner_details = StoreOwnerDetails(
-                store_id=store.id,
-                owner_name=user.full_name,
-                contact_phone=user.phone,
-                contact_email=user.email
-            )
-            db.add(owner_details)
-
-            # Store address
-            addr = StoreAddress(
-                store_id=store.id,
-                address_line1="Main Market Commercial Complex",
-                city="Mumbai",
-                state="Maharashtra",
-                country="India",
-                postal_code="400001",
-                is_primary=True
-            )
-            db.add(addr)
-
-            # Business details
-            biz = StoreBusinessDetails(
-                store_id=store.id,
-                legal_name=store.name,
-                business_type="Retail",
-                tax_type="GST"
-            )
-            db.add(biz)
-
-            # Configuration
+            # Configuration (operational defaults only; Store Information forms start empty)
             cfg = StoreConfiguration(
                 store_id=store.id,
                 enable_barcode_scanner=True,
@@ -148,7 +119,7 @@ class StoreService:
 
             db.add(StoreSetting(
                 store_id=store.id,
-                store_name=(store.name or "Tulsi Mart")[:200],
+                store_name="",
                 allow_negative_stock=False,
                 low_stock_threshold=5,
                 enable_barcode_scanner=True,

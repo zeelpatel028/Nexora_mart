@@ -7,7 +7,7 @@ from ..models.product import Product, ProductInventory
 from ..models.inventory import Inventory, ProductStock
 from ..models.partner import Customer, DebitCustomer
 from ..models.ledger import CustomerLedger, StockMovementRecord, InvoicePayment
-from ..models.store import Store
+from ..models.store import Store, StoreInvoicePreference
 from ..models.user import User
 from ..services.prefix_service import PrefixService
 from ..services.cache_service import CacheService
@@ -222,7 +222,11 @@ class BillingService:
             else:
                 payment_status = "UNPAID"
 
-        note_parts = [f"TYPE:{eff_cust_type}", f"Customer: {customer_name}"]
+        # Resolve store invoice template preference for newly created bill
+        pref = db.query(StoreInvoicePreference).filter(StoreInvoicePreference.store_id == store.id).first()
+        tpl_id = (getattr(data, "template_id", None) or "").strip() or (pref.template_id if pref and pref.template_id else "modern_orange")
+
+        note_parts = [f"TYPE:{eff_cust_type}", f"Customer: {customer_name}", f"[TPL:{tpl_id}]"]
         if data.notes:
             note_parts.append(data.notes.strip())
         if idem_key:
@@ -317,9 +321,37 @@ class BillingService:
         except Exception:
             pass
 
-        # Store branding for invoice template
-        address = store.addresses[0].address_line1 if store.addresses else ""
-        phone = store.owner.phone if store.owner else ""
+        # Store branding for invoice template (saved store info only, zero dummy defaults)
+        owner_name = store.owner_details.owner_name if store.owner_details and store.owner_details.owner_name else ""
+        owner_phone = store.owner_details.contact_phone if store.owner_details and store.owner_details.contact_phone else ""
+        addr_obj = store.addresses[0] if store.addresses else None
+        address = ", ".join([p for p in [
+            addr_obj.address_line1 if addr_obj else "",
+            addr_obj.landmark if addr_obj else "",
+            addr_obj.city if addr_obj else "",
+            addr_obj.state if addr_obj else "",
+            addr_obj.postal_code if addr_obj else "",
+        ] if p and str(p).strip()])
+        phone = (store.business_details.business_phone if store.business_details and store.business_details.business_phone else "") or owner_phone
+        store_email = (store.business_details.business_email if store.business_details and store.business_details.business_email else "") or (store.owner_details.contact_email if store.owner_details and store.owner_details.contact_email else "")
+        bank = store.bank_details
+        bank_dict = {
+            "account_holder_name": (bank.account_holder_name or "") if bank else "",
+            "bank_name": (bank.bank_name or "") if bank else "",
+            "account_number": (bank.account_number or "") if bank else "",
+            "ifsc_code": (bank.ifsc_code or "") if bank else "",
+            "branch_name": (bank.branch_name or "") if bank else "",
+            "upi_id": (bank.upi_id or "") if bank else "",
+        }
+        pref_dict = {
+            "template_id": tpl_id,
+            "show_store_address": bool(pref.show_store_address) if pref else True,
+            "show_owner_contact": bool(pref.show_owner_contact) if pref else True,
+            "show_gst": bool(pref.show_gst) if pref else True,
+            "show_bank_details": bool(pref.show_bank_details) if pref else True,
+            "show_khata_balance": bool(pref.show_khata_balance) if pref else True,
+            "footer_note": (pref.footer_note or "") if pref else "",
+        }
 
         return {
             "success": True,
@@ -328,14 +360,21 @@ class BillingService:
             "invoice_id": invoice.id,
             "invoice_number": invoice_number,
             "invoice_date": invoice.invoice_date.isoformat(),
+            "template_id": tpl_id,
             "customer_id": customer.id if customer else None,
             "customer_name": customer_name,
             "customer_phone": customer_phone,
             "customer_balance": round(float(customer.balance or 0.0), 2) if customer else 0.0,
-            "store_name": store.name,
+            "store_name": store.name or "Tulsi Mart",
             "store_address": address,
             "store_phone": phone,
-            "store_gst": store.business_details.gst_number if store.business_details else None,
+            "store_email": store_email,
+            "owner_name": owner_name,
+            "owner_phone": owner_phone,
+            "store_gst": store.business_details.gstin if store.business_details and store.business_details.gstin else "",
+            "store_pan": store.business_details.pan_number if store.business_details and store.business_details.pan_number else "",
+            "bank_details": bank_dict,
+            "invoice_preferences": pref_dict,
             "subtotal": round(subtotal, 2),
             "taxable_amount": round(total_taxable, 2),
             "gst_amount": round(total_gst, 2),
@@ -393,29 +432,77 @@ class BillingService:
                 "total_amount": line_total
             })
 
-        address = store.addresses[0].address_line1 if store.addresses else ""
-        phone = store.owner.phone if store.owner else ""
+        addr_obj = store.addresses[0] if store.addresses else None
+        address = ", ".join([p for p in [
+            addr_obj.address_line1 if addr_obj else "",
+            addr_obj.landmark if addr_obj else "",
+            addr_obj.city if addr_obj else "",
+            addr_obj.state if addr_obj else "",
+            addr_obj.postal_code if addr_obj else "",
+        ] if p and str(p).strip()])
+        owner_name = store.owner_details.owner_name if store.owner_details and store.owner_details.owner_name else ""
+        owner_phone = store.owner_details.contact_phone if store.owner_details and store.owner_details.contact_phone else ""
+        phone = (store.business_details.business_phone if store.business_details and store.business_details.business_phone else "") or owner_phone
+        store_email = (store.business_details.business_email if store.business_details and store.business_details.business_email else "") or (store.owner_details.contact_email if store.owner_details and store.owner_details.contact_email else "")
+        bank = store.bank_details
+        bank_dict = {
+            "account_holder_name": (bank.account_holder_name or "") if bank else "",
+            "bank_name": (bank.bank_name or "") if bank else "",
+            "account_number": (bank.account_number or "") if bank else "",
+            "ifsc_code": (bank.ifsc_code or "") if bank else "",
+            "branch_name": (bank.branch_name or "") if bank else "",
+            "upi_id": (bank.upi_id or "") if bank else "",
+        }
+        pref = db.query(StoreInvoicePreference).filter(StoreInvoicePreference.store_id == store_id).first()
+        tpl_id = pref.template_id if pref and pref.template_id else "modern_orange"
+        if invoice.notes and "[TPL:" in invoice.notes:
+            try:
+                tpl_id = invoice.notes.split("[TPL:")[1].split("]")[0].strip() or tpl_id
+            except Exception:
+                pass
+        pref_dict = {
+            "template_id": tpl_id,
+            "show_store_address": bool(pref.show_store_address) if pref else True,
+            "show_owner_contact": bool(pref.show_owner_contact) if pref else True,
+            "show_gst": bool(pref.show_gst) if pref else True,
+            "show_bank_details": bool(pref.show_bank_details) if pref else True,
+            "show_khata_balance": bool(pref.show_khata_balance) if pref else True,
+            "footer_note": (pref.footer_note or "") if pref else "",
+        }
+        pending_amt = max(0.0, float(invoice.total_amount or 0.0) - float(invoice.paid_amount or 0.0))
 
         return {
             "id": invoice.id,
             "store_id": invoice.store_id,
             "invoice_number": invoice.invoice_number,
             "invoice_date": invoice.invoice_date,
+            "created_at": invoice.invoice_date.isoformat() if invoice.invoice_date else "",
+            "template_id": tpl_id,
             "customer_id": invoice.customer_id,
             "customer_type": "KHATA" if invoice.customer_id else "WALK_IN",
             "customer_name": cust_name,
             "customer_phone": cust_phone,
-            "store_name": store.name,
+            "customer_balance": round(float(cust.balance or 0.0), 2) if cust else 0.0,
+            "store_name": store.name or "Tulsi Mart",
             "store_address": address,
             "store_phone": phone,
-            "store_gst": store.business_details.gst_number if store.business_details else None,
+            "store_email": store_email,
+            "owner_name": owner_name,
+            "owner_phone": owner_phone,
+            "store_gst": store.business_details.gstin if store.business_details and store.business_details.gstin else "",
+            "store_pan": store.business_details.pan_number if store.business_details and store.business_details.pan_number else "",
+            "bank_details": bank_dict,
+            "invoice_preferences": pref_dict,
             "subtotal": invoice.subtotal,
             "taxable_amount": max(0.0, invoice.subtotal - invoice.tax_amount),
             "gst_amount": invoice.tax_amount,
+            "tax_amount": invoice.tax_amount,
             "discount_amount": invoice.discount_amount,
             "total_amount": invoice.total_amount,
+            "grand_total": invoice.total_amount,
             "paid_amount": invoice.paid_amount,
-            "pending_amount": max(0.0, invoice.total_amount - invoice.paid_amount),
+            "pending_amount": pending_amt,
+            "remaining_amount": pending_amt,
             "payment_status": invoice.payment_status,
             "payment_method": invoice.payment_method,
             "notes": invoice.notes,

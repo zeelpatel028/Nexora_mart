@@ -35,6 +35,7 @@ class InvoiceCreate(BaseModel):
     discount_amount: Optional[float] = 0.0
     paid_amount: Optional[float] = None
     payment_method: Optional[str] = "CASH"
+    template_id: Optional[str] = None
     idempotency_key: Optional[str] = None
     notes: Optional[str] = None
 

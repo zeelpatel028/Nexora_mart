@@ -134,7 +134,7 @@ class AuthService:
                 first_name=first_name,
                 surname=surname,
                 email=normalized_email,
-                phone=phone or "+91-9876543210",
+                phone=phone,
                 store_type=store_type.name,
                 shop_category=store_type.name,
                 shop_category_id=cat_id,
@@ -144,7 +144,7 @@ class AuthService:
             db.add(user)
             db.flush()
 
-            store_title = request_data.store_name.strip() if request_data.store_name else f"{user.first_name}'s {store_type.name}"
+            store_title = request_data.store_name.strip() if request_data.store_name else ""
             store = Store(
                 user_id=user.id,
                 store_type_id=store_type.id,
@@ -153,7 +153,7 @@ class AuthService:
                 code=f"STR-{user.id:03d}",
                 store_code=f"STR-{user.id:03d}",
                 store_type=store_type.name,
-                store_category="Retail",
+                store_category="",
                 currency="INR",
                 currency_symbol="₹",
                 is_active=True
@@ -161,38 +161,7 @@ class AuthService:
             db.add(store)
             db.flush()
 
-            # Store owner details
-            owner_details = StoreOwnerDetails(
-                store_id=store.id,
-                owner_id=f"OWN{user.id:03d}",
-                owner_name=user.full_name,
-                contact_phone=user.phone,
-                contact_email=user.email
-            )
-            db.add(owner_details)
-
-            # Store address
-            addr = StoreAddress(
-                store_id=store.id,
-                address_line1="Main Market Commercial Center",
-                city="Ahmedabad",
-                state="Gujarat",
-                country="India",
-                postal_code="380001",
-                is_primary=True
-            )
-            db.add(addr)
-
-            # Business details
-            biz = StoreBusinessDetails(
-                store_id=store.id,
-                legal_name=store.name,
-                business_type="Retail",
-                tax_type="GST"
-            )
-            db.add(biz)
-
-            # Store configuration
+            # Store configuration (operational defaults only; Store Information forms start empty)
             cfg = StoreConfiguration(
                 store_id=store.id,
                 currency="INR (₹)",
@@ -210,7 +179,7 @@ class AuthService:
 
             db.add(StoreSetting(
                 store_id=store.id,
-                store_name=(store.name or "Tulsi Mart")[:200],
+                store_name=(store.name or "")[:200],
                 allow_negative_stock=False,
                 low_stock_threshold=5,
                 enable_barcode_scanner=True,

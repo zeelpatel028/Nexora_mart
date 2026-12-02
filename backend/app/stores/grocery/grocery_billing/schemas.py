@@ -21,7 +21,7 @@ class MakeBillRequest(BaseModel):
     paid_amount: Optional[float] = Field(None, ge=0)
     payment_method: str = "CASH"
     idempotency_key: Optional[str] = None
-    template_id: Optional[str] = "modern_orange"
+    template_id: Optional[str] = None
     items: List[BillItemInput] = Field(..., min_length=1)
 
 

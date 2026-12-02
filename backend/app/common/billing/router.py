@@ -1,6 +1,6 @@
 """Shared billing and in-stock product router factory for store-isolated modules."""
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from ...api.dependencies import get_db, get_current_user, get_current_store, get_current_store_context, StoreContext
@@ -12,6 +12,7 @@ from ...services.billing_service import BillingService
 from ...services.sale_service import SaleService
 from ...services.product_service import ProductService
 from ...routes.product_routes import _serialize_product
+from ...utils.pdf import generate_invoice_pdf
 
 
 def create_store_billing_router(store_type: str) -> APIRouter:
@@ -61,6 +62,21 @@ def create_store_billing_router(store_type: str) -> APIRouter:
         user: User = Depends(get_current_user),
     ):
         return BillingService.get_invoice_detail(db, store.id, invoice_id)
+
+    @router.get("/invoices/{invoice_id}/pdf")
+    def get_invoice_pdf(
+        invoice_id: int,
+        db: Session = Depends(get_db),
+        store: Store = Depends(get_current_store),
+        user: User = Depends(get_current_user),
+    ):
+        data = BillingService.get_invoice_detail(db, store.id, invoice_id)
+        pdf_bytes = generate_invoice_pdf(data)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"inline; filename=invoice_{invoice_id}.pdf"},
+        )
 
     return router
 

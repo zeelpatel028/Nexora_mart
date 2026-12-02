@@ -11,7 +11,8 @@ from ..grocery_product.cache import invalidate_products_cache
 from ..grocery_khata_customer.models import GroceryCustomer
 from ..grocery_khata_customer.cache import invalidate_customers_cache
 from ..grocery_finance.models import GroceryPayment
-from ....models.store import Store
+from ..grocery_setting.models import GrocerySetting
+from ....models.store import Store, StoreInvoicePreference
 from ....services.cache_service import CacheService
 from ....services.billing_service import normalize_payment_method
 from ....utils.id_generator import generate_next_id
@@ -169,6 +170,16 @@ class GroceryBillingService:
             payment_status_val = "paid" if is_paid else "unpaid"
             paid_at_val = now if is_paid else None
 
+        # Resolve active invoice template from store preferences if not explicitly passed
+        resolved_tpl = (data.template_id or "").strip()
+        if not resolved_tpl:
+            pref = db.query(StoreInvoicePreference).filter(StoreInvoicePreference.store_id == store.id).first()
+            if pref and pref.template_id:
+                resolved_tpl = pref.template_id
+            else:
+                gs = db.query(GrocerySetting).filter(GrocerySetting.store_id == store.id).first()
+                resolved_tpl = gs.bill_template_id if gs and gs.bill_template_id else "modern_orange"
+
         bill = GroceryBill(
             store_id=store.id,
             user_id=user_id,
@@ -187,7 +198,7 @@ class GroceryBillingService:
             idempotency_key=data.idempotency_key,
             payment_status=payment_status_val,
             paid_at=paid_at_val,
-            template_id=data.template_id or "modern_orange",
+            template_id=resolved_tpl,
             created_by=user_id
         )
 
@@ -398,25 +409,55 @@ class GroceryBillingService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found.")
 
         store = db.query(Store).filter(Store.id == store_id).first()
-        store_name = store.name if store else "Tulsi Mart"
+        store_name = (store.name if store and store.name else "") or "Tulsi Mart"
+        owner_name = (store.owner_details.owner_name if store and store.owner_details and store.owner_details.owner_name else "")
+        owner_phone = (store.owner_details.contact_phone if store and store.owner_details and store.owner_details.contact_phone else "")
         store_phone = (
             (getattr(store, "phone", None))
-            or (store.owner_details.contact_phone if store and store.owner_details else "")
+            or (store.business_details.business_phone if store and store.business_details and store.business_details.business_phone else "")
+            or owner_phone
             or ""
         )
-        store_address = (
-            getattr(store, "address", None)
-            or (
-                f"{store.addresses[0].address_line1}, {store.addresses[0].city}"
-                if store and store.addresses else ""
-            )
+        store_email = (
+            (store.business_details.business_email if store and store.business_details and store.business_details.business_email else "")
+            or (store.owner_details.contact_email if store and store.owner_details and store.owner_details.contact_email else "")
             or ""
         )
+        addr_obj = store.addresses[0] if store and store.addresses else None
+        addr_parts = [
+            addr_obj.address_line1 if addr_obj else "",
+            addr_obj.landmark if addr_obj else "",
+            addr_obj.city if addr_obj else "",
+            addr_obj.state if addr_obj else "",
+            addr_obj.postal_code if addr_obj else "",
+        ]
+        built_addr = ", ".join([p for p in addr_parts if p and str(p).strip()])
+        store_address = (getattr(store, "address", None) or built_addr or "")
         store_gst = (
             getattr(store, "gst_number", None)
-            or (store.business_details.gstin if store and store.business_details else None)
-            or "N/A"
+            or (store.business_details.gstin if store and store.business_details and store.business_details.gstin else None)
+            or ""
         )
+        store_pan = (store.business_details.pan_number if store and store.business_details and store.business_details.pan_number else "")
+        bank = store.bank_details if store else None
+        bank_dict = {
+            "account_holder_name": (bank.account_holder_name or "") if bank else "",
+            "bank_name": (bank.bank_name or "") if bank else "",
+            "account_number": (bank.account_number or "") if bank else "",
+            "ifsc_code": (bank.ifsc_code or "") if bank else "",
+            "branch_name": (bank.branch_name or "") if bank else "",
+            "upi_id": (bank.upi_id or "") if bank else "",
+        }
+        pref = db.query(StoreInvoicePreference).filter(StoreInvoicePreference.store_id == store_id).first()
+        pref_dict = {
+            "template_id": bill.template_id or (pref.template_id if pref else "modern_orange"),
+            "show_store_address": bool(pref.show_store_address) if pref else True,
+            "show_owner_contact": bool(pref.show_owner_contact) if pref else True,
+            "show_gst": bool(pref.show_gst) if pref else True,
+            "show_bank_details": bool(pref.show_bank_details) if pref else True,
+            "show_khata_balance": bool(pref.show_khata_balance) if pref else True,
+            "footer_note": (pref.footer_note or "") if pref else "",
+        }
 
         cust_name = bill.walk_in_name or "Walk-in Customer"
         cust_phone = bill.walk_in_phone or ""
@@ -473,8 +514,14 @@ class GroceryBillingService:
             "invoice_number": bill.invoice_code,
             "store_name": store_name,
             "store_phone": store_phone,
+            "store_email": store_email,
             "store_address": store_address,
             "store_gst": store_gst,
+            "store_pan": store_pan,
+            "owner_name": owner_name,
+            "owner_phone": owner_phone,
+            "bank_details": bank_dict,
+            "invoice_preferences": pref_dict,
             "customer_type": bill.customer_type,
             "customer_id": bill.customer_id,
             "customer_name": cust_name,
