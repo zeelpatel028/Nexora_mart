@@ -41,8 +41,8 @@ class TestStoreInfoAndInvoiceTemplates(unittest.TestCase):
         db = SessionLocal()
         try:
             for code, name in [
-                ("GROCERY", "Grocery Store"),
-                ("CLOTHING", "Clothing Store"),
+                ("grocery", "Grocery Store"),
+                ("clothing", "Clothing Store"),
             ]:
                 if not db.query(StoreType).filter(StoreType.code == code).first():
                     db.add(StoreType(name=name, code=code, description=name, is_active=True))
