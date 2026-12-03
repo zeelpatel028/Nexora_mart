@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { FullPageSalesListSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -288,12 +289,7 @@ export const SalesListScreen: React.FC = () => {
 
       {/* Main List */}
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator color={brandColors.primary} size="large" />
-          <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 12 }}>
-            Loading bills for {dateFilter.label}...
-          </Text>
-        </View>
+        <FullPageSalesListSkeleton />
       ) : filteredSales.length === 0 ? (
         <EmptyState
           icon={<ReceiptIcon size={36} color={brandColors.primary} />}

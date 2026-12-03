@@ -271,16 +271,25 @@ def update_my_store(
     db.refresh(store)
     return _format_store_response(store)
 
+def _safe_rel(obj, attr: str, default=None):
+    try:
+        return getattr(obj, attr)
+    except Exception:
+        return default
+
+
 def _build_store_info_payload(store: Store, current_user: User) -> dict:
-    addr = store.addresses[0] if store.addresses else None
-    biz = store.business_details
-    cfg = store.configuration
-    owner = store.owner_details
-    bank = store.bank_details
-    cat = store.shop_category
+    addrs = _safe_rel(store, "addresses") or []
+    addr = addrs[0] if addrs else None
+    biz = _safe_rel(store, "business_details")
+    cfg = _safe_rel(store, "configuration")
+    owner = _safe_rel(store, "owner_details")
+    bank = _safe_rel(store, "bank_details")
+    cat = _safe_rel(store, "shop_category")
 
     reg_date = store.registration_date or (store.created_at.strftime("%d-%m-%Y") if store.created_at else "")
-    seqs = {s.document_type: s.prefix for s in store.sequences} if store.sequences else {}
+    sequences = _safe_rel(store, "sequences") or []
+    seqs = {s.document_type: s.prefix for s in sequences} if sequences else {}
 
     return {
         "basic_store_info": {

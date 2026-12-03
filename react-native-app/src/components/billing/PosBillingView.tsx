@@ -24,7 +24,7 @@ import AppCard from '../../grocery/grocery_components/components/common/AppCard'
 import AppButton from '../../grocery/grocery_components/components/common/AppButton';
 import AppInput from '../../grocery/grocery_components/components/common/AppInput';
 import AppIcon from '../../grocery/grocery_components/components/icons/AppIcon';
-import TableSkeleton from '../../grocery/grocery_components/components/skeletons/TableSkeleton';
+import { FullPagePosBillingSkeleton } from '../skeletons/FullPageSkeletons';
 import { formatCurrency } from '../../grocery/grocery_components/utils/formatters';
 
 type PosNavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -466,9 +466,7 @@ export const PosBillingView: React.FC<PosBillingServiceDeps> = ({
       />
 
       {loading && products.length === 0 ? (
-        <View style={{ padding: 16 }}>
-          <TableSkeleton rows={6} />
-        </View>
+        <FullPagePosBillingSkeleton />
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={true}

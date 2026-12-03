@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FullPageSupplierListSkeleton } from '../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -297,11 +298,7 @@ export const SupplierListScreen: React.FC = () => {
 
         {/* 3. Supplier List */}
         {loading && !refreshing ? (
-          <View style={{ paddingHorizontal: 16 }}>
-            <SupplierCardSkeleton />
-            <SupplierCardSkeleton />
-            <SupplierCardSkeleton />
-          </View>
+          <FullPageSupplierListSkeleton includeControls={false} />
         ) : (
           <FlatList
             data={suppliers}

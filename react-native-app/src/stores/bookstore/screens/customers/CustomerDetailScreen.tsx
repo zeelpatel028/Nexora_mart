@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FullPageCustomerDetailSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -176,10 +177,7 @@ export const CustomerDetailScreen: React.FC = () => {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <AppHeader title={initialName || 'Customer Ledger'} showBack />
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#F57C00" />
-          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading customer records...</Text>
-        </View>
+        <FullPageCustomerDetailSkeleton />
       </View>
     );
   }
@@ -316,7 +314,7 @@ export const CustomerDetailScreen: React.FC = () => {
               <TouchableOpacity
                 key={bill.id}
                 activeOpacity={0.8}
-                onPress={() => navigation.navigate('SaleDetail', { saleId: bill.id })}
+                onPress={() => navigation.navigate('Invoice', { invoiceId: bill.id, invoiceData: bill })}
               >
                 <AppCard style={styles.billCard}>
                   <View style={styles.billHeader}>

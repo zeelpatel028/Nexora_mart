@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { FullPageCustomerListSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -260,11 +261,7 @@ export const KhataScreen: React.FC = () => {
 
         {/* 3. Customer List */}
         {loading && !refreshing ? (
-          <View style={{ paddingHorizontal: 16 }}>
-            <CustomerCardSkeleton />
-            <CustomerCardSkeleton />
-            <CustomerCardSkeleton />
-          </View>
+          <FullPageCustomerListSkeleton includeHeaderControls={false} />
         ) : (
           <FlatList
             data={customers}

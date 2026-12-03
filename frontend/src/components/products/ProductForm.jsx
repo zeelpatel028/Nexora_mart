@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { productService, categoryService } from '../../services';
+import { ProfileSkeleton } from '../common';
 import './ProductForm.css';
 
 // Pre-defined Clothing Specification Options
@@ -583,15 +584,7 @@ export const ProductForm = ({
   };
 
   if (loadingConfig) {
-    return (
-      <div className="text-center py-5">
-        <div className="spinner-border text-primary mb-3" role="status"></div>
-        <h5 className="fw-bold text-dark">Loading Store Configuration...</h5>
-        <p className="text-muted small">
-          Customizing form layout and retail attributes for your store.
-        </p>
-      </div>
-    );
+    return <ProfileSkeleton />;
   }
 
   const storeInfo = formConfig?.store;

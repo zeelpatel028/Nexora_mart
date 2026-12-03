@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { billingService, partnerService, productService } from '../../services';
 import { Button } from '../common/Button';
+import { TableSkeleton } from '../common';
 
 export const PurchaseManager = () => {
   const [purchases, setPurchases] = useState([]);
@@ -137,10 +138,7 @@ export const PurchaseManager = () => {
       )}
 
       {loading ? (
-        <div className="text-center py-5 text-muted">
-          <div className="spinner-border spinner-border-sm text-primary mb-2"></div>
-          <p className="small mb-0">Loading purchases...</p>
-        </div>
+        <TableSkeleton rows={8} columns={5} />
       ) : purchases.length === 0 ? (
         <div className="text-center py-5 bg-white rounded-3 border">
           <p className="text-muted mb-3">No purchase orders recorded yet.</p>

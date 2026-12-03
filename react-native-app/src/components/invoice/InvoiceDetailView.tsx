@@ -18,6 +18,7 @@ import AppButton from '../../grocery/grocery_components/components/common/AppBut
 import AppIcon from '../../grocery/grocery_components/components/icons/AppIcon';
 import InvoiceTemplatePreview, { InvoicePreviewData } from './InvoiceTemplatePreview';
 import { shareInvoicePdf } from '../../utils/whatsappShare';
+import { FullPageInvoiceSkeleton } from '../skeletons/FullPageSkeletons';
 
 interface Props {
   billingApi: {
@@ -56,7 +57,10 @@ export const InvoiceDetailView: React.FC<Props> = ({
           apiClient.get<any>('/stores/info').catch(() => null),
         ]);
         if (detailRes) {
-          setInvoice(detailRes);
+          const resolved = (detailRes as any)?.invoice || detailRes;
+          if (resolved && (resolved.id || resolved.invoice_code || resolved.invoice_number)) {
+            setInvoice(resolved);
+          }
         }
         if (infoRes) {
           setStoreInfo(infoRes);
@@ -194,12 +198,7 @@ export const InvoiceDetailView: React.FC<Props> = ({
       />
 
       {loading && !previewData ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#F57C00" />
-          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-            Loading invoice...
-          </Text>
-        </View>
+        <FullPageInvoiceSkeleton />
       ) : previewData ? (
         <>
           <ScrollView

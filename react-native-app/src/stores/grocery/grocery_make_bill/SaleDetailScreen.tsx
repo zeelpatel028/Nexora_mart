@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FullPageInvoiceSkeleton } from '../../../components/skeletons/FullPageSkeletons';
 import { View, Text, StyleSheet, ScrollView, Alert, Modal, TouchableOpacity, TextInput } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../../navigation/types';
@@ -118,7 +119,7 @@ export const SaleDetailScreen: React.FC = () => {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <AppHeader title="Invoice Details" showBack onBack={() => navigation.goBack()} />
-        <Loader message="Loading invoice line items..." />
+        <FullPageInvoiceSkeleton />
       </View>
     );
   }

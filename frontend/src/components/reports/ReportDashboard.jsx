@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { reportService, financeService } from '../../services';
 import { Button } from '../common/Button';
+import { ReportsSkeleton } from '../common';
 
 export const ReportDashboard = ({ defaultTab = 'reports' }) => {
   const [activeTab, setActiveTab] = useState(defaultTab); // 'reports' (Sales Analysis) | 'finance' (Store Expense)
@@ -139,10 +140,7 @@ export const ReportDashboard = ({ defaultTab = 'reports' }) => {
       )}
 
       {loading ? (
-        <div className="text-center py-5 text-muted">
-          <div className="spinner-border spinner-border-sm text-primary mb-2"></div>
-          <p className="small mb-0">Computing store metrics & valuation...</p>
-        </div>
+        <ReportsSkeleton />
       ) : activeTab === 'reports' ? (
         /* SALES ANALYSIS VIEW */
         <div>

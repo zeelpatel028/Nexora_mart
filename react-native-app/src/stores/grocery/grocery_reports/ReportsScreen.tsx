@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { FullPageReportsSkeleton } from '../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -160,7 +161,7 @@ export const ReportsScreen: React.FC = () => {
       />
 
       {loading ? (
-        <Loader message="Preparing sales analytics..." />
+        <FullPageReportsSkeleton />
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}

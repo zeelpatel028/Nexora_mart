@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { partnerService } from '../../services';
 import { Button } from '../common/Button';
+import { TableSkeleton } from '../common';
 
 export const PartnerManager = ({ defaultSubTab = 'customers' }) => {
   const [activeTab, setActiveTab] = useState(defaultSubTab); // 'customers' | 'suppliers'
@@ -125,10 +126,7 @@ export const PartnerManager = ({ defaultSubTab = 'customers' }) => {
       )}
 
       {loading ? (
-        <div className="text-center py-5 text-muted">
-          <div className="spinner-border spinner-border-sm text-primary mb-2"></div>
-          <p className="small mb-0">Loading directory...</p>
-        </div>
+        <TableSkeleton rows={8} columns={5} />
       ) : activeTab === 'customers' ? (
         <div className="table-responsive bg-white rounded-3 border shadow-sm">
           <table className="table table-hover align-middle mb-0">

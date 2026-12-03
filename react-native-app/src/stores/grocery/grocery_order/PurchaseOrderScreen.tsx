@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { FullPagePurchaseListSkeleton } from '../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -441,11 +442,7 @@ export const PurchaseOrderScreen: React.FC = () => {
 
       <View style={styles.container}>
         {loading ? (
-          <View style={styles.skeletonContainer}>
-            <OrderCardSkeleton />
-            <OrderCardSkeleton />
-            <OrderCardSkeleton />
-          </View>
+          <FullPagePurchaseListSkeleton />
         ) : (
           <FlatList
             data={filteredOrders}

@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { FullPageProductListSkeleton } from '../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -104,9 +105,7 @@ export const InventoryValuationScreen: React.FC = () => {
       />
 
       {loading ? (
-        <View style={{ padding: 16 }}>
-          <TableSkeleton rows={6} />
-        </View>
+        <FullPageProductListSkeleton />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scrollContent}

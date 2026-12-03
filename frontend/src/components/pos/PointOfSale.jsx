@@ -3,6 +3,7 @@ import api from '../../services/api';
 import { productService, billingService, partnerService, storeService } from '../../services';
 import { Button } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
+import { ProductListSkeleton } from '../common';
 
 const PAYMENT_METHODS = [
   { id: 'CASH', label: 'Cash' },
@@ -11,7 +12,9 @@ const PAYMENT_METHODS = [
   { id: 'KHATA', label: 'Debit (Khata)' },
 ];
 
-const isGroceryStoreObj = (store) => {
+const VALID_STORE_CODES = ['grocery', 'clothing', 'agro', 'plastic', 'handloom', 'furniture', 'bookstore', 'medical'];
+
+const resolveStoreCode = (store) => {
   const raw = String(
     store?.store_type?.code ||
       store?.store_type?.name ||
@@ -20,8 +23,14 @@ const isGroceryStoreObj = (store) => {
       store?.store_type ||
       ''
   ).toLowerCase();
-  return !raw || raw.includes('grocery') || raw.includes('supermarket');
+  if (!raw || raw.includes('grocery') || raw.includes('supermarket')) return 'grocery';
+  for (const code of VALID_STORE_CODES) {
+    if (raw.includes(code)) return code;
+  }
+  return 'grocery';
 };
+
+const isGroceryStoreObj = (store) => resolveStoreCode(store) === 'grocery';
 
 const getStock = (p) => Number(p?.available_stock ?? p?.current_stock ?? p?.stock_quantity ?? p?.stock ?? 0);
 const getPrice = (p) => Number(p?.selling_price_with_tax ?? p?.selling_price ?? p?.mrp ?? 0);
@@ -32,6 +41,7 @@ export const PointOfSale = ({ initialView = 'terminal' }) => {
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [isGrocery, setIsGrocery] = useState(false);
+  const [storeCode, setStoreCode] = useState('grocery');
   const [search, setSearch] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState('');
@@ -67,7 +77,9 @@ export const PointOfSale = ({ initialView = 'terminal' }) => {
     setLoading(true);
     try {
       const store = await storeService.getMyStore().catch(() => null);
-      const groceryMode = isGroceryStoreObj(store);
+      const stCode = resolveStoreCode(store);
+      const groceryMode = stCode === 'grocery';
+      setStoreCode(stCode);
       setIsGrocery(groceryMode);
 
       if (groceryMode) {
@@ -84,15 +96,31 @@ export const PointOfSale = ({ initialView = 'terminal' }) => {
         const salesList = Array.isArray(invRes?.items) ? invRes.items : Array.isArray(invRes) ? invRes : [];
         setRecentSales(salesList);
       } else {
-        const [prods, custs, sales] = await Promise.all([
+        const base = `/v1/${stCode}`;
+        const [v1Prods, legacyProds, v1Custs, legacyCusts, v1Sales, legacySales] = await Promise.all([
+          api.get(`${base}/product?limit=200`).catch(() => ({ items: [] })),
           productService.getProducts({ limit: 200, isActive: true, stockFilter: 'in_stock' }).catch(() => []),
+          api.get(`${base}/customer`).catch(() => []),
           partnerService.getCustomers().catch(() => []),
+          api.get(`${base}/bill/invoices?limit=50`).catch(() => ({ items: [] })),
           billingService.getSales({ limit: 50 }).catch(() => []),
         ]);
-        const prodList = Array.isArray(prods) ? prods : [];
-        setProducts(prodList.filter((p) => p?.is_active !== false && getStock(p) > 0));
-        setCustomers(Array.isArray(custs) ? custs : []);
-        setRecentSales(Array.isArray(sales) ? sales : []);
+        const storeProdList = Array.isArray(v1Prods?.items) ? v1Prods.items : Array.isArray(v1Prods) ? v1Prods : [];
+        const legacyProdList = Array.isArray(legacyProds) ? legacyProds : [];
+        const mergedProds = [];
+        const seenProds = new Set();
+        for (const p of [...storeProdList, ...legacyProdList]) {
+          if (p && !seenProds.has(String(p.id))) {
+            seenProds.add(String(p.id));
+            mergedProds.push(p);
+          }
+        }
+        setProducts(mergedProds.filter((p) => p?.is_active !== false && getStock(p) > 0));
+        const storeCustList = Array.isArray(v1Custs?.items) ? v1Custs.items : Array.isArray(v1Custs) ? v1Custs : [];
+        const legacyCustList = Array.isArray(legacyCusts) ? legacyCusts : [];
+        setCustomers(storeCustList.length > 0 ? storeCustList : legacyCustList);
+        const storeSalesList = Array.isArray(v1Sales?.items) ? v1Sales.items : Array.isArray(v1Sales) ? v1Sales : [];
+        setRecentSales(storeSalesList.length > 0 ? storeSalesList : Array.isArray(legacySales) ? legacySales : []);
       }
     } catch (err) {
       setErrorMsg('Failed to load catalog or sales history');
@@ -296,24 +324,25 @@ export const PointOfSale = ({ initialView = 'terminal' }) => {
         result = await api.post('/grocery/billing/make-bill', payload);
       } else {
         const payload = {
+          customer_type: isKhata ? 'khata' : 'walk_in',
           customer_id: selectedCustomer ? Number(selectedCustomer) : null,
-          customer_type: isKhata ? 'KHATA' : 'WALK_IN',
-          customer_name: selectedCustomerObj ? selectedCustomerObj.name : 'Walk-in Customer',
-          customer_phone: selectedCustomerObj?.phone || undefined,
-          payment_method: paymentMethod,
+          walk_in_name: selectedCustomerObj ? selectedCustomerObj.name : 'Walk-in Customer',
+          walk_in_phone: selectedCustomerObj?.phone || undefined,
           discount_amount: totals.discount,
           paid_amount: paidVal,
+          payment_method: paymentMethod,
           idempotency_key: idempotencyKey,
           items: cart.map((item) => ({
             product_id: String(item.product_id),
             product_name: item.name,
-            quantity: item.quantity,
-            unit: item.unit || 'Piece',
-            selling_price: item.unit_price,
+            price_with_tax: item.unit_price,
             gst_rate: item.gst_rate || 0,
+            unit: item.unit || 'Piece',
+            qty: item.quantity,
           })),
         };
-        result = await api.post('/billing/make-bill', payload);
+        const rawRes = await api.post(`/v1/${storeCode}/bill/make-bill`, payload);
+        result = rawRes?.invoice || rawRes;
       }
 
       const invNo = result?.invoice_number || result?.invoice_code || result?.id;
@@ -340,9 +369,12 @@ export const PointOfSale = ({ initialView = 'terminal' }) => {
 
   const openInvoiceDetail = async (sale) => {
     try {
-      const detail = isGrocery
+      const raw = isGrocery
         ? await api.get(`/grocery/billing/invoices/${sale.id}`)
-        : await api.get(`/billing/invoices/${sale.id}`);
+        : await api.get(`/v1/${storeCode}/bill/invoices/${sale.id}`).catch(() =>
+            api.get(`/billing/invoices/${sale.id}`)
+          );
+      const detail = raw?.invoice || raw;
       setViewInvoice({
         ...detail,
         invoice_number: detail?.invoice_number || detail?.invoice_code,
@@ -506,7 +538,9 @@ export const PointOfSale = ({ initialView = 'terminal' }) => {
                 style={{ maxHeight: '560px', minHeight: '260px', overflowY: 'auto', paddingRight: '4px' }}
               >
                 {loading ? (
-                  <div className="col-12 text-center py-5 text-muted small">Loading available products...</div>
+                  <div className="col-12">
+                    <ProductListSkeleton count={8} />
+                  </div>
                 ) : filteredProducts.length === 0 ? (
                   <div className="col-12 text-center py-5">
                     <div className="p-4 rounded-3 border" style={{ backgroundColor: '#FFFBF5', borderColor: '#FFE0B2' }}>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { FullPageProductListSkeleton } from '../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -390,9 +391,7 @@ export const ProductInventoryScreen: React.FC = () => {
 
       {/* 4. Product List */}
       {loading ? (
-        <View style={{ padding: 14 }}>
-          <TableSkeleton rows={6} />
-        </View>
+        <FullPageProductListSkeleton includeControls={false} />
       ) : displayedProducts.length === 0 ? (
         <EmptyState
           icon={<PackageIcon size={36} color={brandColors.primary} />}

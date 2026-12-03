@@ -19,6 +19,7 @@ import AppCard from '../../grocery/grocery_components/components/common/AppCard'
 import AppButton from '../../grocery/grocery_components/components/common/AppButton';
 import AppInput from '../../grocery/grocery_components/components/common/AppInput';
 import AppIcon, { IconName } from '../../grocery/grocery_components/components/icons/AppIcon';
+import { FullPageStoreInfoSkeleton } from '../skeletons/FullPageSkeletons';
 
 export type StoreInfoSectionKey = 'owner' | 'store' | 'address' | 'bank' | 'gst';
 
@@ -521,7 +522,11 @@ export const StoreInfoView: React.FC<StoreInfoViewProps> = ({
           />
         }
       >
-        {SECTION_CARDS.map((card) => {
+        {loading && !refreshing ? (
+          <View style={{ margin: -16 }}>
+            <FullPageStoreInfoSkeleton />
+          </View>
+        ) : SECTION_CARDS.map((card) => {
           const lines = renderSectionSummary(card.key);
           const hasData = lines.length > 0;
           return (

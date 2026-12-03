@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FullPageSupplierDetailSkeleton } from '../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -184,10 +185,7 @@ export const SupplierDetailScreen: React.FC = () => {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <AppHeader title={initialName || 'Supplier Details'} showBack />
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={brandColors.primaryOrange} />
-          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading supplier ledger...</Text>
-        </View>
+        <FullPageSupplierDetailSkeleton />
       </View>
     );
   }

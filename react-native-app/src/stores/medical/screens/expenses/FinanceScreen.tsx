@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { FullPageFinanceSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -323,7 +324,7 @@ export const FinanceScreen: React.FC = () => {
       )}
 
       {loading ? (
-        <Loader message="Loading expenses..." />
+        <FullPageFinanceSkeleton />
       ) : activeTab === 'expenses' ? (
         filteredExpenses.length === 0 ? (
           <EmptyState

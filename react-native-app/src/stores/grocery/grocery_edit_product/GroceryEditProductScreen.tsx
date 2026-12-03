@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FullPageProductDetailSkeleton } from '../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -182,9 +183,7 @@ export const GroceryEditProductScreen: React.FC = () => {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <AppHeader title="Edit Product" showBack onBack={() => navigation.goBack()} />
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={brandColors.primaryOrange} />
-        </View>
+        <FullPageProductDetailSkeleton />
       </View>
     );
   }

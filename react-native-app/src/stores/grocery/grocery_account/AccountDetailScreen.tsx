@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FullPageAccountProfileSkeleton } from '../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -280,9 +281,7 @@ export const AccountDetailScreen: React.FC = () => {
       />
 
       {loading ? (
-        <View style={styles.loaderWrap}>
-          <ActivityIndicator size="large" color={brandColors.primaryOrange} />
-        </View>
+        <FullPageAccountProfileSkeleton />
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           {/* Store Identity Summary Card */}
