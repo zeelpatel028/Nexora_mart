@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FullPageProductDetailSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -84,7 +85,7 @@ export const ProductDetailScreen: React.FC = () => {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <AppHeader title="Product Details" showBack onBack={() => navigation.goBack()} />
-        <Loader message="Loading specifications..." />
+        <FullPageProductDetailSkeleton />
       </View>
     );
   }

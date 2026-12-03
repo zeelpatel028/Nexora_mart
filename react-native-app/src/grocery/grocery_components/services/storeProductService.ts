@@ -56,7 +56,16 @@ export const groceryProductService = {
   },
 
   async getLookupRates(): Promise<{ label: string; value: number }[]> {
-    const res = await apiClient.get<{ gst_rates?: { label: string; value: number }[] }>('/grocery/lookup/gst-rates');
+    const res = await apiClient.get<any>('/grocery/lookup/gst-rates');
+    if (Array.isArray(res) && res.length > 0) {
+      return res.map((r: any) => {
+        const rate = Number(r.rate ?? r.value ?? 0);
+        return {
+          label: r.label || (rate === 0 ? '0% (Exempt)' : `${rate}% GST`),
+          value: rate,
+        };
+      });
+    }
     return (res as any)?.gst_rates || [
       { label: '0% (Exempt)', value: 0 },
       { label: '5% GST', value: 5 },
@@ -67,14 +76,17 @@ export const groceryProductService = {
   },
 
   async getLookupUnits(): Promise<string[]> {
-    const res = await apiClient.get<{ units?: string[] }>('/grocery/lookup/units');
+    const res = await apiClient.get<any>('/grocery/lookup/units');
+    if (Array.isArray(res) && res.length > 0) {
+      return res.map((u: any) => (typeof u === 'string' ? u : u.name)).filter(Boolean);
+    }
     return (res as any)?.units || [
       'Piece', 'Packet', 'Kilogram', 'Gram', 'Litre', 'Millilitre',
       'Dozen', 'Box', 'Bag', 'Bottle', 'Tin', 'Pouch', 'Carton', 'Tray',
     ];
   },
 
-  async getProducts(params?: { search?: string; low_stock_only?: boolean; expiring_only?: boolean; page?: number; limit?: number }) {
+  async getProducts(params?: { search?: string; low_stock_only?: boolean; expiring_only?: boolean; in_stock_only?: boolean; page?: number; limit?: number }) {
     const res = await apiClient.get<{ items?: any[]; total?: number }>('/grocery/products', { params });
     const items = Array.isArray((res as any)?.items)
       ? (res as any).items.map(normalizeGroceryProduct)
@@ -106,7 +118,11 @@ export const groceryProductService = {
   },
 
   async adjustStock(id: string | number, payload: { qty: number; type: 'add' | 'remove'; reason?: string }) {
-    return apiClient.post(`/grocery/products/${id}/stock`, payload);
+    const signedQty = payload.type === 'remove' ? -Math.abs(Number(payload.qty || 0)) : Math.abs(Number(payload.qty || 0));
+    return apiClient.post(`/grocery/products/${id}/stock`, {
+      change_qty: signedQty,
+      reason: payload.reason || 'Manual Stock Adjustment',
+    });
   },
 
   async deleteProduct(id: string | number) {

@@ -1,5 +1,26 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import storage from '../../api/storage';
+import apiClient from '../../api/apiClient';
+
+export interface InvoicePreferences {
+  template_id: string;
+  show_store_address: boolean;
+  show_owner_contact: boolean;
+  show_gst: boolean;
+  show_bank_details: boolean;
+  show_khata_balance: boolean;
+  footer_note: string;
+}
+
+export const DEFAULT_INVOICE_PREFERENCES: InvoicePreferences = {
+  template_id: 'modern_orange',
+  show_store_address: true,
+  show_owner_contact: true,
+  show_gst: true,
+  show_bank_details: false,
+  show_khata_balance: true,
+  footer_note: 'Thank you for shopping with us!',
+};
 
 interface SettingsContextType {
   theme: 'light' | 'dark' | 'system';
@@ -8,11 +29,15 @@ interface SettingsContextType {
   currencySymbol: string;
   billSoundEnabled: boolean;
   invoiceTemplate: string;
+  invoicePreferences: InvoicePreferences;
   setTheme: (t: 'light' | 'dark' | 'system') => Promise<void>;
   setLanguage: (l: string) => Promise<void>;
   setCurrency: (c: string) => Promise<void>;
   setBillSoundEnabled: (enabled: boolean) => Promise<void>;
   setInvoiceTemplate: (template: string) => Promise<void>;
+  setInvoicePreferences: (prefs: Partial<InvoicePreferences>) => Promise<void>;
+  syncInvoiceSettingsFromBackend: () => Promise<void>;
+  resetSessionSettings: () => Promise<void>;
   playBillSound: () => void;
 }
 
@@ -23,11 +48,15 @@ const SettingsContext = createContext<SettingsContextType>({
   currencySymbol: '₹',
   billSoundEnabled: true,
   invoiceTemplate: 'modern_orange',
+  invoicePreferences: DEFAULT_INVOICE_PREFERENCES,
   setTheme: async () => {},
   setLanguage: async () => {},
   setCurrency: async () => {},
   setBillSoundEnabled: async () => {},
   setInvoiceTemplate: async () => {},
+  setInvoicePreferences: async () => {},
+  syncInvoiceSettingsFromBackend: async () => {},
+  resetSessionSettings: async () => {},
   playBillSound: () => {},
 });
 
@@ -53,6 +82,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [currencySymbol, setCurrencySymbol] = useState<string>('₹');
   const [billSoundEnabled, setBillSoundState] = useState<boolean>(true);
   const [invoiceTemplate, setInvoiceTemplateState] = useState<string>('modern_orange');
+  const [invoicePreferences, setInvoicePreferencesState] = useState<InvoicePreferences>(
+    DEFAULT_INVOICE_PREFERENCES,
+  );
 
   useEffect(() => {
     const initSettings = async () => {
@@ -62,18 +94,63 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const savedCurr = await readJson('tulsimart_currency', 'INR');
         const savedSound = await readJson('setting_bill_sound', true);
         const savedTpl = await readJson('setting_inv_template', 'modern_orange');
+        const savedPrefs = await readJson<InvoicePreferences>(
+          'setting_inv_prefs',
+          DEFAULT_INVOICE_PREFERENCES,
+        );
 
         setThemeState(savedTheme as any);
         setLanguageState(savedLang);
         setCurrencyState(savedCurr);
         setCurrencySymbol(savedCurr === 'USD' ? '$' : savedCurr === 'EUR' ? '€' : '₹');
         setBillSoundState(savedSound);
-        setInvoiceTemplateState(savedTpl);
+        setInvoiceTemplateState(savedPrefs.template_id || savedTpl || 'modern_orange');
+        setInvoicePreferencesState({
+          ...DEFAULT_INVOICE_PREFERENCES,
+          ...savedPrefs,
+          template_id: savedPrefs.template_id || savedTpl || 'modern_orange',
+        });
       } catch (err) {
         console.warn('SettingsContext initialization warning:', err);
       }
     };
     initSettings();
+  }, []);
+
+  const syncInvoiceSettingsFromBackend = useCallback(async () => {
+    try {
+      const token = await storage.getAuthToken();
+      if (!token) return;
+      const res: any = await apiClient.get('/settings/invoice-template');
+      const data = res?.data ?? res;
+      if (data && data.template_id) {
+        const merged: InvoicePreferences = {
+          template_id: String(data.template_id || 'modern_orange'),
+          show_store_address: data.show_store_address !== false,
+          show_owner_contact: data.show_owner_contact !== false,
+          show_gst: data.show_gst !== false,
+          show_bank_details: Boolean(data.show_bank_details),
+          show_khata_balance: data.show_khata_balance !== false,
+          footer_note: typeof data.footer_note === 'string'
+            ? data.footer_note
+            : DEFAULT_INVOICE_PREFERENCES.footer_note,
+        };
+        setInvoiceTemplateState(merged.template_id);
+        setInvoicePreferencesState(merged);
+        await writeJson('setting_inv_template', merged.template_id);
+        await writeJson('setting_inv_prefs', merged);
+      }
+    } catch {
+      // Keep local fallback cleanly if offline
+    }
+  }, []);
+
+  const resetSessionSettings = useCallback(async () => {
+    setInvoiceTemplateState('modern_orange');
+    setInvoicePreferencesState(DEFAULT_INVOICE_PREFERENCES);
+    await writeJson('setting_inv_template', 'modern_orange');
+    await writeJson('setting_inv_prefs', DEFAULT_INVOICE_PREFERENCES);
+    await storage.removeItem('nmart_account_details');
   }, []);
 
   const setTheme = async (t: 'light' | 'dark' | 'system') => {
@@ -98,9 +175,25 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     await writeJson('setting_bill_sound', enabled);
   };
 
+  const setInvoicePreferences = async (partial: Partial<InvoicePreferences>) => {
+    const nextPrefs: InvoicePreferences = {
+      ...invoicePreferences,
+      ...partial,
+      template_id: partial.template_id || invoicePreferences.template_id || 'modern_orange',
+    };
+    setInvoiceTemplateState(nextPrefs.template_id);
+    setInvoicePreferencesState(nextPrefs);
+    await writeJson('setting_inv_template', nextPrefs.template_id);
+    await writeJson('setting_inv_prefs', nextPrefs);
+
+    const token = await storage.getAuthToken();
+    if (token) {
+      await apiClient.put('/settings/invoice-template', nextPrefs);
+    }
+  };
+
   const setInvoiceTemplate = async (template: string) => {
-    setInvoiceTemplateState(template);
-    await writeJson('setting_inv_template', template);
+    await setInvoicePreferences({ template_id: template });
   };
 
   const playBillSound = () => {
@@ -117,11 +210,15 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         currencySymbol,
         billSoundEnabled,
         invoiceTemplate,
+        invoicePreferences,
         setTheme,
         setLanguage,
         setCurrency,
         setBillSoundEnabled,
         setInvoiceTemplate,
+        setInvoicePreferences,
+        syncInvoiceSettingsFromBackend,
+        resetSessionSettings,
         playBillSound,
       }}
     >

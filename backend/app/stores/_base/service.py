@@ -843,16 +843,50 @@ class StoreModuleService:
 
         for item_in in data.items:
             prod = prod_map.get(item_in.product_id)
-            if not prod:
+            legacy_prod = None
+            legacy_inv = None
+
+            if not prod and str(item_in.product_id).isdigit():
+                from ...models.product import Product as LegacyProduct, ProductInventory
+                legacy_prod = db.query(LegacyProduct).filter(
+                    LegacyProduct.id == int(item_in.product_id),
+                    LegacyProduct.store_id == store.id,
+                    LegacyProduct.is_active == True,
+                ).first()
+                if legacy_prod:
+                    legacy_inv = db.query(ProductInventory).filter(
+                        ProductInventory.product_id == legacy_prod.id
+                    ).first()
+
+            if not prod and not legacy_prod:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail=f"Product '{item_in.product_name}' not found in your store.",
                 )
-            if float(prod.available_stock or 0.0) < float(item_in.qty):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Insufficient stock for '{prod.name}'. Available: {prod.available_stock}, Requested: {item_in.qty}.",
-                )
+
+            if prod:
+                if float(prod.available_stock or 0.0) < float(item_in.qty):
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Insufficient stock for '{prod.name}'. Available: {prod.available_stock}, Requested: {item_in.qty}.",
+                    )
+                prod.available_stock = round(float(prod.available_stock) - float(item_in.qty), 4)
+                prod.updated_at = now
+                rem_deduct = float(item_in.qty)
+                for b in StoreQueries.get_product_batches(db, M, store.id, prod.id, active_only=True):
+                    if rem_deduct <= 0:
+                        break
+                    take = min(float(b.remaining_qty), rem_deduct)
+                    b.remaining_qty = round(float(b.remaining_qty) - take, 4)
+                    rem_deduct -= take
+            elif legacy_inv is not None:
+                curr_qty = float(legacy_inv.current_stock or 0.0)
+                if curr_qty < float(item_in.qty):
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Insufficient stock for '{legacy_prod.product_name}'. Available: {curr_qty}, Requested: {item_in.qty}.",
+                    )
+                legacy_inv.current_stock = round(curr_qty - float(item_in.qty), 4)
 
             base_unit, line_tax, line_tot = compute_gst_breakdown(
                 item_in.price_with_tax, item_in.gst_rate, item_in.qty
@@ -862,21 +896,10 @@ class StoreModuleService:
             total_tax += line_tax
             gross_total += line_tot
 
-            prod.available_stock = round(float(prod.available_stock) - float(item_in.qty), 4)
-            prod.updated_at = now
-
-            rem_deduct = float(item_in.qty)
-            for b in StoreQueries.get_product_batches(db, M, store.id, prod.id, active_only=True):
-                if rem_deduct <= 0:
-                    break
-                take = min(float(b.remaining_qty), rem_deduct)
-                b.remaining_qty = round(float(b.remaining_qty) - take, 4)
-                rem_deduct -= take
-
             bill_items.append(
                 M.BillItem(
                     store_id=store.id,
-                    product_id=prod.id,
+                    product_id=prod.id if prod else None,
                     product_name=item_in.product_name,
                     price_with_tax=item_in.price_with_tax,
                     base_price=base_unit,
@@ -1002,7 +1025,83 @@ class StoreModuleService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bill not found.")
         cust = StoreQueries.get_customer_by_id(db, M, store_id, b.customer_id) if b.customer_id else None
         items = StoreQueries.get_bill_items(db, M, store_id, b.id)
-        return StoreModuleService._serialize_bill(b, cust, items)
+        detail = StoreModuleService._serialize_bill(b, cust, items)
+
+        paid_v = float(detail.get("paid_amount") or 0.0)
+        tot_v = float(detail.get("grand_total") or 0.0)
+        due_v = round(max(0.0, tot_v - paid_v), 2)
+        detail["tax_amount"] = detail.get("total_tax", 0.0)
+        detail["due_amount"] = due_v
+        detail["remaining_amount"] = due_v
+        detail["balance_amount"] = due_v
+
+        store = db.query(Store).filter(Store.id == store_id).first()
+        if store:
+            detail["store_name"] = (store.name or "").strip() or "Tulsi Mart"
+            try:
+                owner = store.owner_details
+            except Exception:
+                owner = None
+            try:
+                biz = store.business_details
+            except Exception:
+                biz = None
+            try:
+                addrs = store.addresses or []
+            except Exception:
+                addrs = []
+            try:
+                bank = store.bank_details
+            except Exception:
+                bank = None
+            addr_obj = addrs[0] if addrs else None
+            built_addr = ", ".join(
+                p for p in [
+                    addr_obj.address_line1 if addr_obj else "",
+                    addr_obj.landmark if addr_obj else "",
+                    addr_obj.city if addr_obj else "",
+                    addr_obj.state if addr_obj else "",
+                    addr_obj.postal_code if addr_obj else "",
+                ] if p and str(p).strip()
+            )
+            detail["store_address"] = (getattr(store, "address", None) or built_addr or "")
+            detail["owner_name"] = (owner.owner_name or "") if owner else ""
+            detail["owner_phone"] = (owner.contact_phone or "") if owner else ""
+            detail["store_phone"] = (
+                getattr(store, "phone", None)
+                or (biz.business_phone if biz else None)
+                or detail["owner_phone"]
+                or ""
+            )
+            detail["store_email"] = (
+                (biz.business_email if biz else None)
+                or (owner.contact_email if owner else None)
+                or ""
+            )
+            detail["store_gst"] = getattr(store, "gst_number", None) or (biz.gstin if biz else "") or ""
+            detail["store_pan"] = (biz.pan_number if biz else "") or ""
+            detail["bank_details"] = {
+                "account_holder_name": (bank.account_holder_name or "") if bank else "",
+                "bank_name": (bank.bank_name or "") if bank else "",
+                "account_number": (bank.account_number or "") if bank else "",
+                "ifsc_code": (bank.ifsc_code or "") if bank else "",
+                "branch_name": (bank.branch_name or "") if bank else "",
+                "upi_id": (bank.upi_id or "") if bank else "",
+            }
+        try:
+            pref = db.query(StoreInvoicePreference).filter(StoreInvoicePreference.store_id == store_id).first()
+        except Exception:
+            pref = None
+        detail["invoice_preferences"] = {
+            "template_id": b.template_id or (pref.template_id if pref else "modern_orange"),
+            "show_store_address": bool(pref.show_store_address) if pref else True,
+            "show_owner_contact": bool(pref.show_owner_contact) if pref else True,
+            "show_gst": bool(pref.show_gst) if pref else True,
+            "show_bank_details": bool(pref.show_bank_details) if pref else True,
+            "show_khata_balance": bool(pref.show_khata_balance) if pref else True,
+            "footer_note": (pref.footer_note or "") if pref else "",
+        }
+        return detail
 
     @staticmethod
     def generate_bill_pdf(db: Session, M: StoreModelsBundle, store: Store, bill_id: int) -> bytes:

@@ -33,9 +33,27 @@ export const customerApi = {
 
   getCustomerDetails: async (customerId: number, filterStatus: string = 'ALL') => {
     const tab = filterStatus && filterStatus.toUpperCase() !== 'ALL' ? filterStatus.toLowerCase() : undefined;
-    return apiClient.get(`/grocery/customers/${customerId}`, {
-      params: tab ? { tab_filter: tab } : undefined,
+    const res = await apiClient.get<any>(`/grocery/customers/${customerId}`, {
+      params: tab ? { tab } : undefined,
     });
+    if (res && Array.isArray(res.bills)) {
+      res.bills = res.bills.map((b: any) => {
+        const total = Number(b.grand_total ?? b.total_amount ?? 0);
+        const isPaid = String(b.payment_status || '').toLowerCase() === 'paid';
+        const paid = b.paid_amount !== undefined && b.paid_amount !== null ? Number(b.paid_amount) : isPaid ? total : 0;
+        const remaining = b.remaining_amount !== undefined && b.remaining_amount !== null ? Number(b.remaining_amount) : Math.max(0, total - paid);
+        return {
+          ...b,
+          invoice_number: b.invoice_number || b.invoice_code,
+          invoice_code: b.invoice_code || b.invoice_number,
+          total_amount: total,
+          grand_total: total,
+          paid_amount: paid,
+          remaining_amount: remaining,
+        };
+      });
+    }
+    return res;
   },
 
   receivePayment: async (customerId: number, data: { amount: number; payment_method?: string; notes?: string }) => {

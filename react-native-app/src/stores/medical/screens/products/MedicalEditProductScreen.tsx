@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FullPageProductDetailSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import { Alert, ActivityIndicator, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useCommonProductForm } from '../../hooks/useCommonProductForm';
@@ -209,8 +210,8 @@ export const MedicalEditProductScreen: React.FC = () => {
 
   if (isLoadingProduct) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#F57C00" />
+      <View style={{ flex: 1 }}>
+        <FullPageProductDetailSkeleton />
       </View>
     );
   }
@@ -275,3 +276,4 @@ export const MedicalEditProductScreen: React.FC = () => {
   );
 };
 
+export default MedicalEditProductScreen;

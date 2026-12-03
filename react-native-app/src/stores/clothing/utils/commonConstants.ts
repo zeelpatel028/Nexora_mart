@@ -71,7 +71,7 @@ export const STORE_TYPE_SKU_PREFIXES: Record<StoreTypeCode, string> = {
   grocery: 'GROC',
   clothing: 'CLTH',
   medical: 'MED',
-  electronics: 'ELEC',
+  bookstore: 'BK',
   plastic: 'PLAS',
   handloom: 'HNDL',
   furniture: 'FURN',
@@ -100,11 +100,11 @@ export const STORE_TYPE_METADATA: Record<
     badgeColor: '#F57C00',
     description: 'Medicines, batches, FEFO, composition & Rx schedules',
   },
-  electronics: {
-    displayName: 'Electronics Store',
-    icon: 'hardware-chip-outline',
+  bookstore: {
+    displayName: 'Bookstore',
+    icon: 'book-outline',
     badgeColor: '#F57C00',
-    description: 'Gadgets, serial / IMEI tracking, warranty & specs',
+    description: 'Books, ISBN, author, publisher, edition & stationery',
   },
   plastic: {
     displayName: 'Plastic Store',
@@ -200,11 +200,12 @@ export const STORE_TYPE_ALIASES: Record<string, string> = {
   'medical / pharmacy store': 'medical',
   'medical store': 'medical',
 
-  electronics: 'electronics',
-  mobile: 'electronics',
-  mobile_electronics: 'electronics',
-  'mobile & electronics store': 'electronics',
-  'electronics store': 'electronics',
+  bookstore: 'bookstore',
+  book: 'bookstore',
+  books: 'bookstore',
+  stationery: 'bookstore',
+  'book store': 'bookstore',
+  'books & stationery': 'bookstore',
 
   plastic: 'plastic',
   'plastic store': 'plastic',

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { employeeService } from '../../services';
 import { Button } from '../common/Button';
+import { CustomerListSkeleton } from '../common';
 
 export const EmployeeManager = () => {
   const [employees, setEmployees] = useState([]);
@@ -200,10 +201,7 @@ export const EmployeeManager = () => {
 
       {/* Employees Grid */}
       {loading ? (
-        <div className="text-center py-5 text-muted">
-          <div className="spinner-border spinner-border-sm text-primary mb-2"></div>
-          <p className="small mb-0">Loading store staff profiles...</p>
-        </div>
+        <CustomerListSkeleton count={8} />
       ) : filteredEmployees.length === 0 ? (
         <div className="text-center py-5 bg-white rounded-3 border p-4">
           <div style={{ fontSize: '42px' }}>🧑‍💼</div>

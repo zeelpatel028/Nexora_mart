@@ -99,8 +99,7 @@ def initialize_database():
                     logger.warning(f"Notice: Alembic stamp on fresh DB encountered ({e})")
             else:
                 run_db_migrations()
-                if engine.dialect.name == "sqlite":
-                    Base.metadata.create_all(bind=engine)
+                Base.metadata.create_all(bind=engine)
             seed_initial_data()
             _db_initialized = True
         except Exception as e:

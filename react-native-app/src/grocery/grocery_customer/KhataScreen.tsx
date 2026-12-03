@@ -15,6 +15,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { useTheme } from '../grocery_components/hooks/useTheme';
 import { useSettings } from '../../navigation/context/SettingsContext';
+import { useToast } from '../../components/common/ToastProvider';
 import customerApi from '../grocery_components/services/customerApi';
 import AppHeader from '../grocery_components/components/layout/AppHeader';
 import AppCard from '../grocery_components/components/common/AppCard';
@@ -32,6 +33,7 @@ export const KhataScreen: React.FC = () => {
   const isTabScreen = route.name === 'CustomerTab';
   const { colors, brandColors, isDark } = useTheme();
   const { currency, currencySymbol } = useSettings();
+  const { showToast } = useToast();
 
   const [customers, setCustomers] = useState<any[]>([]);
   const [metrics, setMetrics] = useState<{
@@ -46,6 +48,7 @@ export const KhataScreen: React.FC = () => {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // New Customer Modal
   const [showAddModal, setShowAddModal] = useState(false);
@@ -64,9 +67,10 @@ export const KhataScreen: React.FC = () => {
 
   const loadData = useCallback(async () => {
     try {
+      setLoadError(null);
       const [dash, list] = await Promise.all([
         customerApi.getDashboardMetrics().catch(() => null),
-        customerApi.listCustomers({ search: search.trim() || undefined, limit: 100 }).catch(() => null),
+        customerApi.listCustomers({ search: search.trim() || undefined, limit: 100 }),
       ]);
 
       if (dash) {
@@ -79,8 +83,9 @@ export const KhataScreen: React.FC = () => {
 
       const custList = list?.customers || list || [];
       setCustomers(custList);
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Failed to load Khata data:', err);
+      setLoadError(err?.message || 'Unable to load customers. Please try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -100,7 +105,7 @@ export const KhataScreen: React.FC = () => {
 
   const handleAddCustomer = async () => {
     if (!name.trim()) {
-      Alert.alert('Required', 'Please enter customer name.');
+      showToast('Please enter customer name.', 'error');
       return;
     }
     setSubmitting(true);
@@ -117,10 +122,10 @@ export const KhataScreen: React.FC = () => {
       setPhone('');
       setAddress('');
       setCreditLimit('');
-      Alert.alert('Success', 'Khata Customer added successfully.');
+      showToast('Customer added successfully.', 'success');
       loadData();
     } catch (err: any) {
-      Alert.alert('Error', err.response?.data?.detail || err.message || 'Failed to add customer.');
+      showToast(err.response?.data?.detail || err.message || 'Failed to add customer.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -285,13 +290,15 @@ export const KhataScreen: React.FC = () => {
             ListEmptyComponent={
               <View style={styles.emptyBox}>
                 <AppIcon name="Users" size={48} color={colors.textMuted} />
-                <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No Khata Customers Found</Text>
+                <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                  {loadError ? 'Failed to Load Customers' : 'No Khata Customers Found'}
+                </Text>
                 <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                  Add regular customers to give credit and track ledger.
+                  {loadError || 'Add regular customers to give credit and track ledger.'}
                 </Text>
                 <AppButton
-                  title="+ Add Khata Customer"
-                  onPress={() => setShowAddModal(true)}
+                  title={loadError ? 'Retry' : '+ Add Khata Customer'}
+                  onPress={() => (loadError ? onRefresh() : setShowAddModal(true))}
                   style={{ marginTop: 16 }}
                 />
               </View>

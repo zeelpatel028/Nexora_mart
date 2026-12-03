@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
+import { useSettings } from './SettingsContext';
 import apiClient from '../../api/apiClient';
 import Endpoints from '../../api/endpoints';
 import { resolveCanonicalStoreType, StoreTypeCode } from '../storeResolver';
@@ -22,17 +23,22 @@ const StoreContext = createContext<StoreContextType>({
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated } = useAuth();
+  const { syncInvoiceSettingsFromBackend, resetSessionSettings } = useSettings();
   const [store, setStore] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const fetchStore = async () => {
     if (!isAuthenticated) {
       setStore(null);
+      await resetSessionSettings();
       return;
     }
     try {
       setIsLoading(true);
-      const res = await apiClient.get<any>(Endpoints.STORES.MY_STORE);
+      const [res] = await Promise.all([
+        apiClient.get<any>(Endpoints.STORES.MY_STORE),
+        syncInvoiceSettingsFromBackend(),
+      ]);
       setStore(res);
     } catch (err) {
       console.warn('Error fetching store context:', err);

@@ -173,3 +173,4 @@ export const ClothingAddProductScreen: React.FC = () => {
   );
 };
 
+export default ClothingAddProductScreen;

@@ -128,3 +128,4 @@ export const FurnitureAddProductScreen: React.FC = () => {
   );
 };
 
+export default FurnitureAddProductScreen;

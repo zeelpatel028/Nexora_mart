@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect } from '../grocery_components/hooks/useFocusEffect';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { useTheme } from '../grocery_components/hooks/useTheme';
@@ -61,13 +62,27 @@ export const SalesListScreen: React.FC = () => {
   const [sales, setSales] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   // Selected Sale for thermal receipt modal
   const [selectedSaleForReceipt, setSelectedSaleForReceipt] = useState<Sale | null>(null);
 
+  const openReceiptModal = useCallback(async (sale: Sale) => {
+    setSelectedSaleForReceipt(sale);
+    if (!sale.items || sale.items.length === 0) {
+      try {
+        const detailed = await salesService.getSaleDetail(sale.id);
+        if (detailed) setSelectedSaleForReceipt(detailed);
+      } catch {
+        // Keep summary sale visible
+      }
+    }
+  }, []);
+
   const fetchSales = useCallback(async (filter: BillDateFilter) => {
     try {
+      setLoadError(null);
       const params: any = { limit: 100 };
 
       if (filter.type === 'today' || filter.type === 'yesterday' || filter.type === 'custom') {
@@ -84,8 +99,9 @@ export const SalesListScreen: React.FC = () => {
 
       const data = await salesService.getSales(params);
       setSales(data || []);
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Failed to fetch sales list:', err);
+      setLoadError(err?.message || 'Unable to load bills. Please try again.');
       setSales([]);
     } finally {
       setLoading(false);
@@ -93,10 +109,11 @@ export const SalesListScreen: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    setLoading(true);
-    fetchSales(dateFilter);
-  }, [dateFilter, fetchSales]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchSales(dateFilter);
+    }, [dateFilter, fetchSales])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -149,13 +166,17 @@ export const SalesListScreen: React.FC = () => {
   };
 
   const renderSaleItem = ({ item }: { item: Sale }) => {
-    const isPaid = item.payment_status === 'PAID';
-    const isDebit = item.payment_method === 'DEBIT_CUSTOMER' || item.balance_amount && item.balance_amount > 0;
+    const statusUpper = String(item.payment_status || 'UNPAID').toUpperCase();
+    const isPaid = statusUpper === 'PAID';
+    const isDebit =
+      String(item.payment_method || '').toUpperCase() === 'DEBIT_CUSTOMER' ||
+      String(item.payment_method || '').toUpperCase() === 'KHATA' ||
+      Boolean(item.balance_amount && item.balance_amount > 0);
 
     return (
       <AppCard
         style={styles.saleCard}
-        onPress={() => setSelectedSaleForReceipt(item)}
+        onPress={() => openReceiptModal(item)}
       >
         {/* Top: Invoice # and Date */}
         <View style={styles.cardHeader}>
@@ -169,7 +190,7 @@ export const SalesListScreen: React.FC = () => {
               ) : isDebit ? (
                 <Badge label="DEBIT" variant="warning" style={{ paddingHorizontal: 5 }} />
               ) : (
-                <Badge label={item.payment_status || 'PENDING'} variant="warning" style={{ paddingHorizontal: 5 }} />
+                <Badge label={statusUpper} variant="warning" style={{ paddingHorizontal: 5 }} />
               )}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
@@ -217,7 +238,7 @@ export const SalesListScreen: React.FC = () => {
             {renderPaymentBadge(item)}
             <TouchableOpacity
               style={[styles.receiptBtn, { backgroundColor: colors.surfaceSubtle }]}
-              onPress={() => setSelectedSaleForReceipt(item)}
+              onPress={() => openReceiptModal(item)}
             >
               <ReceiptIcon size={12} color={brandColors.primary} />
               <Text style={{ fontSize: 11, color: brandColors.primary, fontWeight: '700', marginLeft: 4 }}>
@@ -296,15 +317,19 @@ export const SalesListScreen: React.FC = () => {
       ) : filteredSales.length === 0 ? (
         <EmptyState
           icon={<ReceiptIcon size={36} color={brandColors.primary} />}
-          title={`No Bills Found for ${dateFilter.label}`}
+          title={loadError ? 'Failed to Load Bills' : `No Bills Found for ${dateFilter.label}`}
           description={
-            dateFilter.type === 'today'
+            loadError
+              ? loadError
+              : dateFilter.type === 'today'
               ? 'No bills have been created yet today. Create your first invoice using the Make Bill terminal.'
               : `There are no recorded bills for ${dateFilter.label}. Try selecting another date or viewing all bills.`
           }
-          actionTitle={dateFilter.type === 'today' ? 'Make First Bill Today' : 'Show All Bills'}
+          actionTitle={loadError ? 'Retry' : dateFilter.type === 'today' ? 'Make First Bill Today' : 'Show All Bills'}
           onAction={() => {
-            if (dateFilter.type === 'today') {
+            if (loadError) {
+              onRefresh();
+            } else if (dateFilter.type === 'today') {
               navigation.navigate('PosBilling');
             } else {
               setDateFilter({ type: 'all', label: 'All Bills' });

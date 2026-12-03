@@ -270,7 +270,7 @@ export const ProductCatalog = ({ onSelectProductForSale }) => {
 
       {/* Products Table */}
       {loading ? (
-        <TableSkeleton rows={6} columns={6} />
+        <TableSkeleton rows={8} columns={6} />
       ) : products.length === 0 ? (
         search || selectedCategory || stockFilter ? (
           <EmptyState

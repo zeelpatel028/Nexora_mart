@@ -22,7 +22,7 @@ export const Skeleton = ({
   );
 };
 
-export const TableSkeleton = ({ rows = 5, columns = 4 }) => {
+export const TableSkeleton = ({ rows = 8, columns = 4 }) => {
   return (
     <div className="nexora-skeleton-table-wrapper">
       <div className="nexora-skeleton-table-header">
@@ -82,7 +82,7 @@ export const DashboardSkeleton = () => {
   );
 };
 
-export const ProductListSkeleton = ({ count = 6 }) => {
+export const ProductListSkeleton = ({ count = 8 }) => {
   return (
     <div className="nexora-skeleton-product-grid">
       {Array.from({ length: count }).map((_, idx) => (
@@ -100,7 +100,7 @@ export const ProductListSkeleton = ({ count = 6 }) => {
   );
 };
 
-export const CustomerListSkeleton = ({ count = 5 }) => {
+export const CustomerListSkeleton = ({ count = 8 }) => {
   return (
     <div className="nexora-skeleton-list">
       {Array.from({ length: count }).map((_, idx) => (
@@ -151,12 +151,98 @@ export const ProfileSkeleton = () => {
         </div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: 8 }).map((_, i) => (
           <div key={i}>
             <Skeleton variant="text" width="35%" height="12px" style={{ marginBottom: '6px' }} />
             <Skeleton variant="rectangular" height="42px" borderRadius="10px" />
           </div>
         ))}
+      </div>
+    </div>
+  );
+};
+
+export const ReportsSkeleton = () => {
+  return (
+    <div className="nexora-skeleton-dashboard">
+      <div className="nexora-skeleton-stats-grid">
+        {Array.from({ length: 4 }).map((_, idx) => (
+          <div key={idx} className="nexora-skeleton-stat-card">
+            <Skeleton variant="circular" width="40px" height="40px" />
+            <div style={{ flex: 1 }}>
+              <Skeleton variant="text" width="55%" height="13px" style={{ marginBottom: '8px' }} />
+              <Skeleton variant="text" width="75%" height="22px" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="nexora-skeleton-card" style={{ marginBottom: '16px', minHeight: '220px' }}>
+        <Skeleton variant="text" width="35%" height="18px" style={{ marginBottom: '16px' }} />
+        <Skeleton variant="rectangular" height="170px" borderRadius="12px" />
+      </div>
+      <TableSkeleton rows={6} columns={5} />
+    </div>
+  );
+};
+
+export const StoreInfoSkeleton = () => {
+  return (
+    <div className="nexora-skeleton-dashboard">
+      <div className="nexora-skeleton-card" style={{ marginBottom: '16px' }}>
+        <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+          <Skeleton variant="circular" width="60px" height="60px" />
+          <div style={{ flex: 1 }}>
+            <Skeleton variant="text" width="38%" height="20px" style={{ marginBottom: '8px' }} />
+            <Skeleton variant="text" width="52%" height="14px" />
+          </div>
+          <Skeleton variant="rectangular" width="110px" height="36px" borderRadius="10px" />
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <div key={idx} className="nexora-skeleton-card">
+            <Skeleton variant="text" width="45%" height="14px" style={{ marginBottom: '10px' }} />
+            <Skeleton variant="text" width="75%" height="18px" style={{ marginBottom: '8px' }} />
+            <Skeleton variant="text" width="60%" height="13px" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export const FinanceSkeleton = () => {
+  return (
+    <div className="nexora-skeleton-dashboard">
+      <div className="nexora-skeleton-stats-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        {Array.from({ length: 3 }).map((_, idx) => (
+          <div key={idx} className="nexora-skeleton-stat-card">
+            <div style={{ flex: 1 }}>
+              <Skeleton variant="text" width="55%" height="13px" style={{ marginBottom: '8px' }} />
+              <Skeleton variant="text" width="70%" height="24px" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <Skeleton variant="rectangular" height="44px" borderRadius="12px" style={{ marginBottom: '16px' }} />
+      <TableSkeleton rows={7} columns={4} />
+    </div>
+  );
+};
+
+export const InvoicePreviewSkeleton = () => {
+  return (
+    <div className="nexora-skeleton-card" style={{ maxWidth: '820px', margin: '0 auto' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+        <div style={{ flex: 1 }}>
+          <Skeleton variant="text" width="42%" height="22px" style={{ marginBottom: '8px' }} />
+          <Skeleton variant="text" width="60%" height="14px" />
+        </div>
+        <Skeleton variant="rectangular" width="120px" height="44px" borderRadius="10px" />
+      </div>
+      <TableSkeleton rows={6} columns={4} />
+      <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'flex-end' }}>
+        <Skeleton variant="rectangular" width="240px" height="72px" borderRadius="12px" />
       </div>
     </div>
   );

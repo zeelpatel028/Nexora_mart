@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FullPagePurchaseListSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -123,7 +124,7 @@ export const PurchaseListScreen: React.FC = () => {
       />
 
       {loading ? (
-        <Loader message="Loading purchase records..." />
+        <FullPagePurchaseListSkeleton />
       ) : purchases.length === 0 ? (
         <EmptyState
           icon={<TruckIcon size={32} color={brandColors.primary} />}

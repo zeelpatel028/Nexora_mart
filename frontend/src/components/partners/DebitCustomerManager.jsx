@@ -209,7 +209,7 @@ export const DebitCustomerManager = () => {
 
       {/* Customer List */}
       {loading ? (
-        <CustomerListSkeleton count={6} />
+        <CustomerListSkeleton count={8} />
       ) : customers.length === 0 ? (
         <EmptyState
           type="no-customers"

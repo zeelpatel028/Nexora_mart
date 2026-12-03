@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useMemo } from 'react';
+﻿import React, { useState, useCallback, useMemo } from 'react';
+import { FullPageDashboardSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -30,7 +31,7 @@ const STORE_LABELS: Record<string, string> = {
   grocery: 'Grocery & Kirana',
   clothing: 'Clothing & Apparel',
   medical: 'Pharmacy & Medical',
-  mobile_electronics: 'Mobile & Electronics',
+  bookstore: 'Bookstore & Stationery',
   electronics: 'Electronics & Appliances',
   plastic: 'Plastic & Kitchenware',
   handloom: 'Handloom & Textiles',
@@ -271,6 +272,9 @@ export const DashboardScreen: React.FC = () => {
         </View>
       </View>
 
+      {loading && !refreshing && !summary ? (
+        <FullPageDashboardSkeleton />
+      ) : (
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -484,7 +488,7 @@ export const DashboardScreen: React.FC = () => {
                       {sale.customer_name || 'Walk-in Customer'}
                     </Text>
                     <Text style={[styles.rowSub, { color: colors.textSecondary }]} numberOfLines={1}>
-                      #{sale.invoice_number || sale.id} • {formatDate(sale.sale_date || sale.created_at)}
+                      #{sale.invoice_number || sale.id} â€¢ {formatDate(sale.sale_date || sale.created_at)}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
@@ -671,6 +675,7 @@ export const DashboardScreen: React.FC = () => {
           )}
         </View>
       </ScrollView>
+      )}
 
       {/* Notifications Modal */}
       <Modal

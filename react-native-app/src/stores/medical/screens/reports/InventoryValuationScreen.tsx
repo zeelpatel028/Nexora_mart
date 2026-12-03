@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FullPageProductListSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../hooks/useTheme';
@@ -43,7 +44,7 @@ export const InventoryValuationScreen: React.FC = () => {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <AppHeader title="Inventory Valuation" showBack onBack={() => navigation.goBack()} />
-        <Loader message="Calculating asset costs and retail margin..." />
+        <FullPageProductListSkeleton />
       </View>
     );
   }

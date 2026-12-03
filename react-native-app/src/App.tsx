@@ -6,6 +6,7 @@ import { AuthProvider } from './navigation/context/AuthContext';
 import { ThemeProvider } from './navigation/context/ThemeContext';
 import { StoreProvider } from './navigation/context/StoreContext';
 import { SettingsProvider } from './navigation/context/SettingsContext';
+import { ToastProvider } from './components/common/ToastProvider';
 import RootNavigator from './navigation/RootNavigator';
 
 enableScreens(true);
@@ -74,7 +75,9 @@ export const App: React.FC = () => {
           <SettingsProvider>
             <AuthProvider>
               <StoreProvider>
-                <RootNavigator />
+                <ToastProvider>
+                  <RootNavigator />
+                </ToastProvider>
               </StoreProvider>
             </AuthProvider>
           </SettingsProvider>

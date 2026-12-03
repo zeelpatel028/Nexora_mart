@@ -1,21 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useRouter } from '../../routes/useRouter';
+import { useAuth } from '../../hooks/useAuth';
 import { storeService, reportService, productService } from '../../services';
-import { AnalyticsDashboardView } from './AnalyticsDashboardView';
+import { getStoreModule } from '../../stores/storeResolver';
 import { DashboardSkeleton, Loader } from '../../components/common';
 import './Dashboard.css';
 
-const ProductCatalog = lazy(() =>
-  import('../../components/products/ProductCatalog').then((m) => ({ default: m.ProductCatalog }))
-);
-const ProductForm = lazy(() =>
-  import('../../components/products/ProductForm').then((m) => ({ default: m.ProductForm }))
-);
 const InventoryManager = lazy(() =>
   import('../../components/inventory/InventoryManager').then((m) => ({ default: m.InventoryManager }))
-);
-const PointOfSale = lazy(() =>
-  import('../../components/pos/PointOfSale').then((m) => ({ default: m.PointOfSale }))
 );
 const PurchaseManager = lazy(() =>
   import('../../components/purchases/PurchaseManager').then((m) => ({ default: m.PurchaseManager }))
@@ -23,23 +15,14 @@ const PurchaseManager = lazy(() =>
 const PartnerManager = lazy(() =>
   import('../../components/partners/PartnerManager').then((m) => ({ default: m.PartnerManager }))
 );
-const DebitCustomerManager = lazy(() =>
-  import('../../components/partners/DebitCustomerManager').then((m) => ({ default: m.DebitCustomerManager }))
-);
 const EmployeeManager = lazy(() =>
   import('../../components/employees/EmployeeManager').then((m) => ({ default: m.EmployeeManager }))
 );
 const StoreSelectionManager = lazy(() =>
   import('../../components/stores/StoreSelectionManager').then((m) => ({ default: m.StoreSelectionManager }))
 );
-const ReportDashboard = lazy(() =>
-  import('../../components/reports/ReportDashboard').then((m) => ({ default: m.ReportDashboard }))
-);
 const ProfileView = lazy(() =>
   import('./ProfileView').then((m) => ({ default: m.ProfileView }))
-);
-const SettingsView = lazy(() =>
-  import('./SettingsView').then((m) => ({ default: m.SettingsView }))
 );
 const MoreView = lazy(() =>
   import('./MoreView').then((m) => ({ default: m.MoreView }))
@@ -74,6 +57,8 @@ export const TAB_TO_ROUTE = {
 
 export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
   const { currentPath, navigate } = useRouter();
+  const { storeType } = useAuth();
+  const storeMod = useMemo(() => getStoreModule(storeType), [storeType]);
   const [currentUser, setCurrentUser] = useState(user);
   const [activeTab, setActiveTab] = useState(initialTab);
   const [storeData, setStoreData] = useState(null);
@@ -89,17 +74,58 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
   const userName =
     currentUser?.first_name || currentUser?.firstName || currentUser?.name || (currentUser?.email ? currentUser.email.split('@')[0] : 'Owner');
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
-      const [store, sum, overview, alerts] = await Promise.all([
+      const [store, sum, overview, storeHome, alerts] = await Promise.all([
         storeService.getMyStore().catch(() => null),
         reportService.getDashboardSummary().catch(() => null),
         reportService.getAnalyticsOverview().catch(() => null),
+        storeMod.storeApi.home.getOverview().catch(() => null),
         productService.getActiveAlerts().catch(() => ({ all: [] }))
       ]);
       setStoreData(store);
       setSummary(sum);
-      setAnalyticsOverview(overview);
+      if (storeHome) {
+        const merged = {
+          ...(overview || {}),
+          stats: [
+            {
+              id: 'sales',
+              title: "Today's Sales",
+              value: `₹ ${Number(storeHome.today_sales || 0).toLocaleString('en-IN')}`,
+              trend: '0%',
+              is_positive: true,
+              color_scheme: 'orange',
+            },
+            {
+              id: 'orders',
+              title: 'Total Bills',
+              value: String(storeHome.total_bills_count ?? overview?.total_bills ?? 0),
+              trend: '0%',
+              is_positive: true,
+              color_scheme: 'red',
+            },
+            {
+              id: 'products',
+              title: 'Total Products',
+              value: String(storeHome.total_products ?? overview?.total_products ?? 0),
+              subtitle: 'Active stock',
+              color_scheme: 'blue',
+            },
+            {
+              id: 'employees',
+              title: 'Suppliers',
+              value: String(storeHome.total_suppliers ?? 0),
+              subtitle: 'Active partners',
+              color_scheme: 'green',
+            },
+          ],
+          low_stock_products: storeHome.low_stock_products || overview?.low_stock_products || [],
+        };
+        setAnalyticsOverview(merged);
+      } else {
+        setAnalyticsOverview(overview);
+      }
       const alertItems = Array.isArray(alerts) ? alerts : (alerts?.all || alerts?.alerts || []);
       setActiveAlerts(alertItems);
     } catch (err) {
@@ -107,11 +133,11 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [storeMod]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   useEffect(() => {
     if (user) {
@@ -585,7 +611,7 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
             loading ? (
               <DashboardSkeleton />
             ) : (
-              <AnalyticsDashboardView
+              <storeMod.HomePage
                 analyticsData={analyticsOverview}
                 userName={userName}
                 onNavigateTab={handleSelectTab}
@@ -595,14 +621,14 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
 
           {/* 2. Make Bill */}
           <Suspense fallback={<TabFallback />}>
-          {activeTab === 'pos' && <PointOfSale initialView="terminal" />}
+          {activeTab === 'pos' && <storeMod.BillPage initialView="terminal" />}
 
           {/* 3. View Bill */}
-          {activeTab === 'sales' && <PointOfSale initialView="history" />}
+          {activeTab === 'sales' && <storeMod.BillPage initialView="history" />}
 
           {/* 4. Product Management */}
           {activeTab === 'products' && (
-            <ProductCatalog
+            <storeMod.ProductPage
               onSelectProductForSale={() => handleSelectTab('pos')}
             />
           )}
@@ -623,7 +649,7 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
                   ← Back to Catalog
                 </button>
               </div>
-              <ProductForm
+              <storeMod.AddProductPage
                 onSuccess={() => handleSelectTab('products')}
                 onCancel={() => handleSelectTab('products')}
               />
@@ -634,10 +660,10 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
           {activeTab === 'inventory' && <InventoryManager />}
 
           {/* 7. Debit Customer */}
-          {activeTab === 'debit-customers' && <DebitCustomerManager />}
+          {activeTab === 'debit-customers' && <storeMod.CustomerPage />}
 
           {/* 8. Supplier */}
-          {activeTab === 'suppliers' && <PartnerManager defaultSubTab="suppliers" />}
+          {activeTab === 'suppliers' && <storeMod.SupplierPage />}
 
           {/* Customers general */}
           {activeTab === 'customers' && <PartnerManager defaultSubTab="customers" />}
@@ -646,13 +672,13 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
           {activeTab === 'purchases' && <PurchaseManager />}
 
           {/* 10. Store Expense */}
-          {activeTab === 'expenses' && <ReportDashboard defaultTab="finance" />}
+          {activeTab === 'expenses' && <storeMod.ReportPage defaultTab="finance" />}
 
           {/* 11. Employee */}
           {activeTab === 'employees' && <EmployeeManager />}
 
           {/* 12. Sales Analysis */}
-          {activeTab === 'reports' && <ReportDashboard defaultTab="reports" />}
+          {activeTab === 'reports' && <storeMod.ReportPage defaultTab="reports" />}
 
           {/* 13. Account Details */}
           {activeTab === 'profile' && (
@@ -674,7 +700,7 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
           )}
 
           {/* System Settings */}
-          {activeTab === 'settings' && <SettingsView />}
+          {activeTab === 'settings' && <storeMod.SettingPage />}
 
           {/* 15. More Page & ERP Hub */}
           {activeTab === 'more' && (

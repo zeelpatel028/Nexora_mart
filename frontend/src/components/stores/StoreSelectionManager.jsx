@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { storeService, categoryService } from '../../services';
 import { Button } from '../common/Button';
+import { StoreInfoSkeleton } from '../common';
 
 export const StoreSelectionManager = ({ onStoreChanged }) => {
   const [stores, setStores] = useState([]);
@@ -132,10 +133,7 @@ export const StoreSelectionManager = ({ onStoreChanged }) => {
       )}
 
       {loading ? (
-        <div className="text-center py-5 text-muted">
-          <div className="spinner-border spinner-border-sm text-primary mb-2"></div>
-          <p className="small mb-0">Loading your retail stores...</p>
-        </div>
+        <StoreInfoSkeleton />
       ) : stores.length === 0 ? (
         <div className="text-center py-5 bg-white rounded-3 border p-4">
           <div style={{ fontSize: '42px' }}>🏬</div>

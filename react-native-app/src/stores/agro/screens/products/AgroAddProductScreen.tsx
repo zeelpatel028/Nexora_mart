@@ -193,3 +193,4 @@ export const AgroAddProductScreen: React.FC = () => {
   );
 };
 
+export default AgroAddProductScreen;

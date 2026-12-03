@@ -61,14 +61,15 @@ export const purchaseOrderApi = {
   listOrders: async (params?: { supplier_id?: number; status?: string; order_status?: string; search?: string; page?: number; limit?: number }) => {
     const queryParams = {
       supplier_id: params?.supplier_id,
-      status: params?.status || params?.order_status,
+      order_status: params?.order_status || params?.status,
       search: params?.search,
       page: params?.page || 1,
       limit: params?.limit || 50,
     };
-    const res = await apiClient.get<{ items?: any[]; total?: number }>('/grocery/orders', { params: queryParams });
-    const items = Array.isArray((res as any)?.items) ? (res as any).items.map(normalizeOrder) : [];
-    return { ...(res as any), items };
+    const res = await apiClient.get<any>('/grocery/orders', { params: queryParams });
+    const raw = Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : [];
+    const items = raw.map(normalizeOrder);
+    return { ...(Array.isArray(res) ? {} : res), items };
   },
 
   placeOrder: async (data: PurchaseOrderPayload | GroceryPurchaseOrderCreate) => {

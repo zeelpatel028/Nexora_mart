@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FullPageSupplierListSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -15,6 +16,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../../navigation/types';
 import { useTheme } from '../../hooks/useTheme';
 import { useSettings } from '../../../../navigation/context/SettingsContext';
+import { useToast } from '../../../../components/common/ToastProvider';
 import supplierApi from '../../services/supplierApi';
 import AppHeader from '../../components/layout/AppHeader';
 import AppCard from '../../components/common/AppCard';
@@ -31,6 +33,7 @@ export const SupplierListScreen: React.FC = () => {
   const route = useRoute<any>();
   const { colors, brandColors, isDark } = useTheme();
   const { currency, currencySymbol } = useSettings();
+  const { showToast } = useToast();
 
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [metrics, setMetrics] = useState<{
@@ -105,7 +108,7 @@ export const SupplierListScreen: React.FC = () => {
 
   const handleAddSupplier = async () => {
     if (!name.trim()) {
-      Alert.alert('Required', 'Please enter contact person name.');
+      showToast('Please enter contact person name.', 'error');
       return;
     }
     setSubmitting(true);
@@ -126,10 +129,10 @@ export const SupplierListScreen: React.FC = () => {
       setEmail('');
       setAddress('');
       setGstNumber('');
-      Alert.alert('Success', 'Supplier registered successfully.');
+      showToast('Supplier registered successfully.', 'success');
       loadData();
     } catch (err: any) {
-      Alert.alert('Error', err.response?.data?.detail || err.message || 'Failed to add supplier.');
+      showToast(err.response?.data?.detail || err.message || 'Failed to add supplier.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -270,11 +273,7 @@ export const SupplierListScreen: React.FC = () => {
 
         {/* 3. Supplier List */}
         {loading && !refreshing ? (
-          <View style={{ paddingHorizontal: 16 }}>
-            <SupplierCardSkeleton />
-            <SupplierCardSkeleton />
-            <SupplierCardSkeleton />
-          </View>
+          <FullPageSupplierListSkeleton includeControls={false} />
         ) : (
           <FlatList
             data={suppliers}

@@ -21,6 +21,14 @@ export const storeService = {
   async updateStoreAccountDetails(payload: any): Promise<any> {
     return apiClient.put<any>('/stores/account-details', payload);
   },
+
+  async getStoreInfo(): Promise<any> {
+    return apiClient.get<any>('/stores/info');
+  },
+
+  async updateStoreInfo(payload: any): Promise<any> {
+    return apiClient.put<any>('/stores/info', payload);
+  },
 };
 
 export default storeService;

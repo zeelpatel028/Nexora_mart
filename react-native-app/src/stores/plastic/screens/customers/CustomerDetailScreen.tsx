@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FullPageCustomerDetailSkeleton } from '../../../../components/skeletons/FullPageSkeletons';
 import {
   View,
   Text,
@@ -17,6 +18,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../../navigation/types';
 import { useTheme } from '../../hooks/useTheme';
 import { useSettings } from '../../../../navigation/context/SettingsContext';
+import { useStore } from '../../../../navigation/context/StoreContext';
+import { useToast } from '../../../../components/common/ToastProvider';
+import apiClient from '../../../../api/apiClient';
 import customerApi from '../../services/customerApi';
 import AppHeader from '../../components/layout/AppHeader';
 import AppCard from '../../components/common/AppCard';
@@ -24,6 +28,9 @@ import AppButton from '../../components/common/AppButton';
 import AppInput from '../../components/common/AppInput';
 import AppDropdown from '../../components/common/AppDropdown';
 import AppIcon from '../../components/icons/AppIcon';
+import PartyActionBar from '../../../../components/partners/PartyActionBar';
+import WhatsAppStatementModal from '../../../../components/partners/WhatsAppStatementModal';
+import { callPhoneNumber, buildStatementMessage } from '../../../../utils/whatsappShare';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 type CustomerDetailNavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -45,11 +52,18 @@ export const CustomerDetailScreen: React.FC = () => {
 
   const { colors, isDark } = useTheme();
   const { currency, currencySymbol } = useSettings();
+  const { currentStore } = useStore();
+  const { showToast } = useToast();
 
   const [details, setDetails] = useState<any | null>(null);
+  const [storeInfo, setStoreInfo] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [billFilter, setBillFilter] = useState<BillFilter>('ALL');
+
+  // Statement modal
+  const [showStatementModal, setShowStatementModal] = useState(false);
+  const [statementMessage, setStatementMessage] = useState('');
 
   // Receive Payment Modal
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -60,16 +74,20 @@ export const CustomerDetailScreen: React.FC = () => {
 
   const loadDetails = useCallback(async () => {
     try {
-      const data = await customerApi.getCustomerDetails(customerId, billFilter);
+      const [data, infoRes] = await Promise.all([
+        customerApi.getCustomerDetails(customerId, billFilter),
+        apiClient.get<any>('/stores/info').catch(() => null),
+      ]);
       setDetails(data);
+      if (infoRes) setStoreInfo(infoRes);
     } catch (err: any) {
       console.warn('Failed to load customer details:', err);
-      Alert.alert('Notice', 'Unable to load customer ledger details.');
+      showToast(err?.response?.data?.detail || 'Unable to load customer ledger details.', 'error');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [customerId, billFilter]);
+  }, [customerId, billFilter, showToast]);
 
   useEffect(() => {
     loadDetails();
@@ -80,52 +98,58 @@ export const CustomerDetailScreen: React.FC = () => {
     loadDetails();
   };
 
-  const handleCall = () => {
-    const phone = details?.customer?.phone;
-    if (phone) {
-      Linking.openURL(`tel:${phone}`);
-    } else {
-      Alert.alert('No Phone', 'Customer phone number not available.');
+  const handleCall = async () => {
+    const res = await callPhoneNumber(details?.customer?.phone);
+    if (!res.ok) {
+      showToast(res.error || 'Customer phone number not available.', 'error');
     }
   };
 
-  const handleShareStatement = async () => {
+  const handleShareStatement = () => {
     if (!details) return;
-    const cust = details.customer;
-    const summ = details.summary || {};
+    const cust = details.customer || { name: initialName || 'Customer', balance: 0 };
+    const rawM = details.metrics || details.summary || {};
     const bills = details.bills || [];
+    const totalBilled = Number(rawM.total_billed ?? cust.total_bill_amount ?? 0);
+    const totalPending = Number(rawM.total_due ?? rawM.total_pending ?? cust.pending_bill_amount ?? cust.balance ?? 0);
+    const totalPaid = Number(rawM.total_paid ?? Math.max(0, totalBilled - totalPending));
 
-    let text = `*TULSI MART - CUSTOMER STATEMENT*\n`;
-    text += `Customer: ${cust.name}\n`;
-    if (cust.phone) text += `Phone: ${cust.phone}\n`;
-    text += `Date: ${formatDate(new Date().toISOString())}\n`;
-    text += `--------------------------------\n`;
-    text += `Total Bills: ${summ.total_bills ?? bills.length}\n`;
-    text += `Total Billed: ${formatCurrency(summ.total_billed ?? 0, currency)}\n`;
-    text += `Total Paid: ${formatCurrency(summ.total_paid ?? 0, currency)}\n`;
-    text += `*OUTSTANDING BALANCE: ${formatCurrency(summ.total_pending ?? cust.balance ?? 0, currency)}*\n`;
-    text += `--------------------------------\n`;
-    text += `Recent Invoices:\n`;
-    bills.slice(0, 10).forEach((b: any, idx: number) => {
-      text += `${idx + 1}. ${b.invoice_number} (${formatDate(b.created_at || b.invoice_date || '')}): Total ${formatCurrency(b.total_amount, currency)} | Paid ${formatCurrency(b.paid_amount, currency)} | Due ${formatCurrency(b.remaining_amount, currency)} [${b.payment_status}]\n`;
+    const shopName =
+      storeInfo?.basic_store_info?.store_name?.trim() ||
+      currentStore?.name?.trim() ||
+      '';
+    const shopPhone =
+      storeInfo?.store_owner_details?.owner_phone?.trim() ||
+      storeInfo?.business_details?.business_phone?.trim() ||
+      '';
+
+    const msg = buildStatementMessage({
+      partyType: 'customer',
+      partyName: cust.name || initialName || 'Customer',
+      partyPhone: cust.phone || '',
+      shopName,
+      shopPhone,
+      totalAmount: totalBilled,
+      paidAmount: totalPaid,
+      outstandingBalance: totalPending,
+      currencySymbol,
+      transactions: bills.map((b: any) => ({
+        reference: b.invoice_number || `#${b.id}`,
+        date: b.created_at || b.invoice_date || '',
+        amount: Number(b.total_amount ?? b.grand_total ?? 0),
+        paid: Number(b.paid_amount ?? 0),
+        status: String(b.payment_status || 'UNPAID').toUpperCase(),
+      })),
     });
-    text += `--------------------------------\n`;
-    text += `Please settle the pending balance at your earliest convenience.\nTulsi Mart Store Management`;
 
-    try {
-      await Share.share({
-        message: text,
-        title: `Statement for ${cust.name}`,
-      });
-    } catch (err) {
-      console.warn('Share error:', err);
-    }
+    setStatementMessage(msg);
+    setShowStatementModal(true);
   };
 
   const handleReceivePayment = async () => {
     const amt = parseFloat(payAmount);
     if (!amt || amt <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid payment amount.');
+      showToast('Please enter a valid payment amount.', 'error');
       return;
     }
 
@@ -140,10 +164,10 @@ export const CustomerDetailScreen: React.FC = () => {
       setShowPaymentModal(false);
       setPayAmount('');
       setPayNotes('');
-      Alert.alert('Success', `Received ${formatCurrency(amt, currency)} from customer.`);
+      showToast(`Received ${formatCurrency(amt, currency)} from customer.`, 'success');
       loadDetails();
     } catch (err: any) {
-      Alert.alert('Payment Error', err.response?.data?.detail || err.message || 'Failed to record payment.');
+      showToast(err.response?.data?.detail || err.message || 'Failed to record payment.', 'error');
     } finally {
       setSubmittingPayment(false);
     }
@@ -153,10 +177,7 @@ export const CustomerDetailScreen: React.FC = () => {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <AppHeader title={initialName || 'Customer Ledger'} showBack />
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color="#F57C00" />
-          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Loading customer records...</Text>
-        </View>
+        <FullPageCustomerDetailSkeleton />
       </View>
     );
   }
@@ -212,30 +233,17 @@ export const CustomerDetailScreen: React.FC = () => {
           </View>
 
           {/* Quick Actions Row */}
-          <View style={styles.quickActionsRow}>
-            {cust.phone && (
-              <AppButton
-                title="Call"
-                variant="outline"
-                onPress={handleCall}
-                style={{ flex: 1, marginRight: 8 }}
-              />
-            )}
-            <AppButton
-              title="Receive Payment"
-              onPress={() => {
-                setPayAmount(String(summ.total_pending || cust.balance || ''));
-                setShowPaymentModal(true);
-              }}
-              style={{ flex: 1, marginRight: 8 }}
-            />
-            <AppButton
-              title="Statement"
-              variant="outline"
-              onPress={handleShareStatement}
-              style={{ flex: 1 }}
-            />
-          </View>
+          <PartyActionBar
+            onCall={handleCall}
+            onStatement={handleShareStatement}
+            onPayment={() => {
+              setPayAmount(String(summ.total_pending || cust.balance || ''));
+              setShowPaymentModal(true);
+            }}
+            paymentLabel="Receive Pay"
+            hasPhone={Boolean(cust.phone)}
+            isDark={isDark}
+          />
         </AppCard>
 
         {/* 2. Summary Metrics */}
@@ -306,7 +314,7 @@ export const CustomerDetailScreen: React.FC = () => {
               <TouchableOpacity
                 key={bill.id}
                 activeOpacity={0.8}
-                onPress={() => navigation.navigate('SaleDetail', { saleId: bill.id })}
+                onPress={() => navigation.navigate('Invoice', { invoiceId: bill.id, invoiceData: bill })}
               >
                 <AppCard style={styles.billCard}>
                   <View style={styles.billHeader}>
@@ -426,6 +434,15 @@ export const CustomerDetailScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+
+      <WhatsAppStatementModal
+        visible={showStatementModal}
+        onClose={() => setShowStatementModal(false)}
+        partyName={cust.name || initialName || 'Customer'}
+        partyType="customer"
+        phone={cust.phone || ''}
+        initialMessage={statementMessage}
+      />
     </View>
   );
 };

@@ -10,6 +10,7 @@ import {
   Modal,
   Share,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../hooks/useAuth';
 import { useSettings } from '../../../../navigation/context/SettingsContext';
@@ -37,13 +38,15 @@ const CURRENCIES = [
   { label: 'EUR (€) - Euro', value: 'EUR' },
 ];
 
-const INVOICE_TEMPLATES = [
-  { label: 'Modern Orange (Recommended)', value: 'modern_orange' },
-  { label: 'Classic Clean', value: 'classic_clean' },
-  { label: 'Compact POS Thermal (3-inch)', value: 'thermal_compact' },
-];
+const TEMPLATE_LABELS: Record<string, string> = {
+  modern_orange: 'Modern Orange',
+  classic_clean: 'Classic Clean',
+  thermal_compact: 'Thermal Compact',
+  minimal_gst: 'Minimal GST',
+};
 
 export const SettingsScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
   const { colors, brandColors, isDark } = useTheme();
   const { logout } = useAuth();
   const {
@@ -313,13 +316,31 @@ export const SettingsScreen: React.FC = () => {
             selectedValue={currency}
             onSelect={setCurrency}
           />
-          <View style={{ height: 10 }} />
-          <AppDropdown
-            label="Invoice Template"
-            options={INVOICE_TEMPLATES}
-            selectedValue={invoiceTemplate}
-            onSelect={setInvoiceTemplate}
-          />
+          <View style={{ height: 12 }} />
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[
+              styles.templateNavRow,
+              {
+                backgroundColor: isDark ? '#2D241C' : '#FFFBF7',
+                borderColor: '#F57C00',
+              },
+            ]}
+            onPress={() => navigation.navigate('InvoiceTemplate')}
+          >
+            <View style={[styles.templateNavIcon, { backgroundColor: isDark ? '#3D240E' : '#FFF3E0' }]}>
+              <AppIcon name="file" size={18} color="#F57C00" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.rowTitle, { color: colors.textPrimary }]}>
+                Invoice Template
+              </Text>
+              <Text style={[styles.rowSub, { color: colors.textSecondary }]}>
+                Active: {TEMPLATE_LABELS[invoiceTemplate] || invoiceTemplate} • Preview & customize
+              </Text>
+            </View>
+            <AppIcon name="ChevronRight" size={18} color="#F57C00" />
+          </TouchableOpacity>
         </AppCard>
 
         {/* Document Prefixes & Backup */}
@@ -471,6 +492,21 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 14, fontWeight: '700' },
   rowSub: { fontSize: 12, marginTop: 2 },
   actionStack: { gap: 2 },
+  templateNavRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1.2,
+  },
+  templateNavIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -61,7 +61,9 @@ export type RootStackParamList = {
 
   // Profile & Settings
   Profile: undefined;
+  StoreInfo: { section?: 'owner' | 'store' | 'address' | 'bank' | 'gst' } | undefined;
   Settings: undefined;
+  InvoiceTemplate: undefined;
   AccountDetail: undefined;
   PrivacyPolicy: undefined;
 };

@@ -378,6 +378,20 @@ class GroceryBillingService:
         ).first()
 
         if not bill:
+            inv_row = db.query(GroceryInvoice).filter(
+                GroceryInvoice.id == bill_id,
+                GroceryInvoice.store_id == store_id,
+            ).first()
+            if inv_row and inv_row.bill_id:
+                bill = db.query(GroceryBill).options(
+                    selectinload(GroceryBill.items)
+                ).filter(
+                    GroceryBill.id == inv_row.bill_id,
+                    GroceryBill.store_id == store_id,
+                    GroceryBill.is_deleted == False
+                ).first()
+
+        if not bill:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found.")
 
         store = db.query(Store).filter(Store.id == store_id).first()
@@ -411,7 +425,10 @@ class GroceryBillingService:
             or ""
         )
         store_pan = (store.business_details.pan_number if store and store.business_details and store.business_details.pan_number else "")
-        bank = store.bank_details if store else None
+        try:
+            bank = store.bank_details if store else None
+        except Exception:
+            bank = None
         bank_dict = {
             "account_holder_name": (bank.account_holder_name or "") if bank else "",
             "bank_name": (bank.bank_name or "") if bank else "",
@@ -420,7 +437,10 @@ class GroceryBillingService:
             "branch_name": (bank.branch_name or "") if bank else "",
             "upi_id": (bank.upi_id or "") if bank else "",
         }
-        pref = db.query(StoreInvoicePreference).filter(StoreInvoicePreference.store_id == store_id).first()
+        try:
+            pref = db.query(StoreInvoicePreference).filter(StoreInvoicePreference.store_id == store_id).first()
+        except Exception:
+            pref = None
         pref_dict = {
             "template_id": bill.template_id or (pref.template_id if pref else "modern_orange"),
             "show_store_address": bool(pref.show_store_address) if pref else True,

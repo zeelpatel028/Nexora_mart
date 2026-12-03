@@ -28,6 +28,7 @@ export const productService = {
       search: params?.search,
       low_stock_only: params?.lowStockOnly || params?.stockFilter === 'low_stock',
       expiring_only: params?.expiringOnly,
+      in_stock_only: params?.stockFilter === 'in_stock',
       page: params?.page || 1,
       limit: Math.min(Math.max(1, params?.limit || 50), 100),
     });

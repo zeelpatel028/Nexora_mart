@@ -184,7 +184,7 @@ export const InventoryManager = () => {
           </div>
 
           {loading ? (
-            <TableSkeleton rows={5} columns={6} />
+            <TableSkeleton rows={8} columns={6} />
           ) : inventory.length === 0 ? (
             <EmptyState
               type={search ? 'no-search-results' : 'no-inventory'}
