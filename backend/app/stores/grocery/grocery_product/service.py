@@ -7,7 +7,7 @@ from .models import GroceryProduct, GroceryProductBatch, GroceryStockMovement
 from .schemas import GroceryProductCreate, GroceryProductUpdate
 from .cache import get_cached_products, set_cached_products, invalidate_products_cache
 from ..grocery_supplier.models import GrocerySupplier
-from ....utils.id_generator import generate_next_id, preview_next_id
+from app.common.id_generator import generate_next_id, preview_next_id
 
 
 class GroceryProductService:
@@ -23,10 +23,9 @@ class GroceryProductService:
         low_stock_only: bool = False,
         expiring_only: bool = False,
         page: int = 1,
-        limit: int = 50,
-        in_stock_only: bool = False
+        limit: int = 50
     ) -> Tuple[List[dict], int]:
-        cache_key = f"{search or ''}:{low_stock_only}:{expiring_only}:{in_stock_only}:{page}:{limit}"
+        cache_key = f"{search or ''}:{low_stock_only}:{expiring_only}:{page}:{limit}"
         cached = get_cached_products(store_id, cache_key)
         if cached:
             return cached["items"], cached["total"]
@@ -35,12 +34,6 @@ class GroceryProductService:
             GroceryProduct.store_id == store_id,
             GroceryProduct.is_deleted == False
         )
-
-        if in_stock_only:
-            query = query.filter(
-                GroceryProduct.is_active == True,
-                GroceryProduct.available_stock > 0,
-            )
 
         if search and search.strip():
             term = f"%{search.strip()}%"

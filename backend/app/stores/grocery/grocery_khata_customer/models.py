@@ -3,7 +3,7 @@ Grocery Khata Customer Model
 """
 import datetime
 from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, ForeignKey, Index
-from ....config.database import Base
+from app.database.connection import Base
 
 
 class GroceryCustomer(Base):

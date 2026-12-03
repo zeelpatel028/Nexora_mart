@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
-from ....dependencies.database import get_db
-from ....dependencies.auth import get_current_user
-from ....dependencies.store_access import get_current_store
+from app.database.session import get_db
+from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_store
 from ....models.user import User
 from ....models.store import Store
 from .schemas import GroceryReturnCreate

@@ -4,7 +4,12 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 from .models import GroceryPrefix, GroceryIdCounter, GroceryStorePrefix
 from .cache import get_cached_prefixes, set_cached_prefixes, invalidate_prefixes_cache
-from ....utils.id_generator import DEFAULT_PREFIXES, preview_next_id, generate_next_id, get_store_code
+from app.common.id_generator import (
+    DEFAULT_PREFIXES,
+    preview_next_id,
+    generate_next_id,
+    get_store_code,
+)
 
 
 _KEY_TO_COLUMN = {

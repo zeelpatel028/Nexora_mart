@@ -16,19 +16,19 @@ from app.models.store_prefix import StorePrefix
 from app.models.invoice import Invoice
 from app.models.purchase import Purchase
 from app.models.ledger import CustomerLedger, SupplierLedger
-from app.utils.security import get_password_hash
-from app.services.prefix_service import PrefixService
-from app.services.order_service import OrderService
-from app.services.billing_service import BillingService
-from app.services.payment_service import PaymentService
-from app.services.backup_service import BackupService
-from app.schemas.purchase_order_schema import (
+from app.common.security import get_password_hash
+from app.stores._legacy.services.prefix_service import PrefixService
+from app.stores._legacy.services.order_service import OrderService
+from app.stores._legacy.services.billing_service import BillingService
+from app.stores._legacy.services.payment_service import PaymentService
+from app.stores._legacy.services.backup_service import BackupService
+from app.stores._legacy.schemas.purchase_order_schema import (
     PurchaseOrderCreate,
     PurchaseOrderItemCreate,
     PurchaseOrderReceiveRequest,
-    PurchaseOrderPaymentRequest
+    PurchaseOrderPaymentRequest,
 )
-from app.schemas.invoice_schema import InvoiceCreate, InvoiceItemCreate
+from app.stores._legacy.schemas.invoice_schema import InvoiceCreate, InvoiceItemCreate
 
 
 class TestTulsiMartV2Features(unittest.TestCase):

@@ -1,5 +1,4 @@
-"""Grocery Employees Model & Router."""
+"""Grocery Employees Model."""
 from .models import GroceryEmployee
-from .router import router
 
-__all__ = ["GroceryEmployee", "router"]
+__all__ = ["GroceryEmployee"]

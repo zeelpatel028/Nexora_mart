@@ -6,8 +6,8 @@ from fastapi import HTTPException, status
 from .models import GrocerySupplier
 from .schemas import GrocerySupplierCreate, GrocerySupplierUpdate
 from .cache import get_cached_suppliers, set_cached_suppliers, invalidate_suppliers_cache
-from ....utils.id_generator import generate_next_id
-from ....utils.pdf import _generate_fallback_pdf_statement
+from app.common.id_generator import generate_next_id
+from app.common.pdf import _generate_fallback_pdf_statement
 
 
 class GrocerySupplierService:

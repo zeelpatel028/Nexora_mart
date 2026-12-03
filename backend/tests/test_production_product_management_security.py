@@ -13,11 +13,17 @@ from app.models import (
     Product, ProductPricing, ProductInventory, ProductBatch, ProductVariant,
     StoreUser, StoreSetting
 )
-from app.middleware.store_auth import StoreContext, get_current_store_context
-from app.services.product_service import ProductService
-from app.schemas.product_schema import (
-    ProductCreate, ProductUpdate, PricingCreate, InventoryCreate,
-    BatchCreate, VariantCreate, GroceryDetailsSchema, MedicineDetailsSchema
+from app.auth.dependencies import StoreContext, get_current_store_context
+from app.stores._legacy.services.product_service import ProductService
+from app.stores._legacy.schemas.product_schema import (
+    ProductCreate,
+    ProductUpdate,
+    PricingCreate,
+    InventoryCreate,
+    BatchCreate,
+    VariantCreate,
+    GroceryDetailsSchema,
+    MedicineDetailsSchema,
 )
 
 

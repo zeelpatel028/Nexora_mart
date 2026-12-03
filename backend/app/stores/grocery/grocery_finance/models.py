@@ -1,7 +1,7 @@
 """Grocery Expenses and Payments SQLAlchemy Models."""
 import datetime
 from sqlalchemy import Column, Integer, String, Float, Text, DateTime, Boolean, ForeignKey, Index
-from ....config.database import Base
+from app.database.connection import Base
 
 
 class GroceryExpense(Base):

@@ -2,8 +2,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from ....dependencies.database import get_db
-from ....dependencies.store_access import get_current_store
+from app.database.session import get_db
+from app.auth.dependencies import get_current_store
 from ....models.store import Store
 from .schemas import (
     GroceryProductCreate,
@@ -26,32 +26,11 @@ def preview_id(
     return {"next_id": next_id}
 
 
-@router.get("/available", response_model=GroceryProductListResponse)
-def list_available_products(
-    search: Optional[str] = None,
-    page: int = Query(1, ge=1),
-    limit: int = Query(100, ge=1, le=500),
-    db: Session = Depends(get_db),
-    store: Store = Depends(get_current_store)
-):
-    """List only in-stock active grocery products (available_stock > 0) for billing."""
-    items, total = GroceryProductService.list_products(
-        db, store.id, search, False, False, page, limit, in_stock_only=True
-    )
-    return {
-        "items": items,
-        "total": total,
-        "page": page,
-        "limit": limit
-    }
-
-
 @router.get("", response_model=GroceryProductListResponse)
 def list_products(
     search: Optional[str] = None,
     low_stock_only: bool = False,
     expiring_only: bool = False,
-    in_stock_only: bool = False,
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -59,7 +38,7 @@ def list_products(
 ):
     """List grocery products with search, pagination, and stock alert indicators."""
     items, total = GroceryProductService.list_products(
-        db, store.id, search, low_stock_only, expiring_only, page, limit, in_stock_only=in_stock_only
+        db, store.id, search, low_stock_only, expiring_only, page, limit
     )
     return {
         "items": items,

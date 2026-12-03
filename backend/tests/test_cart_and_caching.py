@@ -10,10 +10,20 @@ from app.database.connection import SessionLocal
 from app.models.user import User
 from app.models.store import Store
 from app.models.product import Product
-from app.services.cache_service import CacheService
-from app.services.rate_limiter_service import RateLimiterService
-from app.routes.cart_routes import CartItemPayload, add_or_update_cart_item, get_cart, remove_cart_item, clear_cart
-from app.routes.wishlist_routes import add_to_wishlist, get_wishlist, remove_from_wishlist
+from app.common.cache import CacheService
+from app.common.rate_limiter import RateLimiterService
+from app.stores._legacy.routes.cart_routes import (
+    CartItemPayload,
+    add_or_update_cart_item,
+    get_cart,
+    remove_cart_item,
+    clear_cart,
+)
+from app.stores._legacy.routes.wishlist_routes import (
+    add_to_wishlist,
+    get_wishlist,
+    remove_from_wishlist,
+)
 
 def test_cart_and_caching():
     print("\n" + "=" * 60)
@@ -31,8 +41,8 @@ def test_cart_and_caching():
                 db.delete(existing)
                 db.commit()
             from app.models.store_type import StoreType
-            from app.schemas.auth_schema import UserRegisterRequest
-            from app.services.auth_service import AuthService
+            from app.auth.schemas import UserRegisterRequest
+            from app.auth.service import AuthService
             st = db.query(StoreType).filter(StoreType.code == "grocery").first()
             user, store, _, _ = AuthService.register_user(
                 db,

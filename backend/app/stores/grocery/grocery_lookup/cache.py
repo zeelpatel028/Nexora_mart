@@ -1,6 +1,6 @@
 import json
 from typing import List, Optional
-from ....config.redis import redis_client
+from app.common.redis_client import redis_client
 
 GST_RATES_CACHE_KEY = "grocery:lookup:gst_rates"
 UNITS_CACHE_KEY = "grocery:lookup:units"

@@ -4,7 +4,7 @@ Grocery Purchase Order & Order Item Models
 import datetime
 from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, ForeignKey, Index
 from sqlalchemy.orm import relationship
-from ....config.database import Base
+from app.database.connection import Base
 
 
 class GroceryPurchaseOrder(Base):

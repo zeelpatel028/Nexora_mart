@@ -6,7 +6,7 @@ sys.path.insert(0, str(backend_dir))
 
 from app.database.connection import Base, engine, SessionLocal
 from app.models import *
-from app.services.seed_service import seed_categories_and_fields
+from app.common.seed import seed_categories_and_fields
 Base.metadata.create_all(bind=engine)
 _seed_db = SessionLocal()
 try:

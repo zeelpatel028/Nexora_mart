@@ -12,7 +12,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from ...models.store import Store
-from ...utils.id_generator import generate_next_id
+from app.common.id_generator import generate_next_id
 from .seed_demo import is_grocery_store
 from .grocery_supplier.models import GrocerySupplier
 from .grocery_supplier.cache import invalidate_suppliers_cache

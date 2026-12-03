@@ -158,6 +158,56 @@ from app.stores.grocery.grocery_finance.models import GroceryExpense, GroceryPay
 from app.stores.grocery.grocery_returns.models import GroceryReturn, GroceryRefund
 from app.stores.grocery.grocery_employees.models import GroceryEmployee
 
+# Store-wise independent models for all 8 stores
+from app.stores.clothing.customer.models import ClothingCustomer
+from app.stores.clothing.supplier.models import ClothingSupplier, ClothingPurchaseOrder
+from app.stores.clothing.product.models import ClothingProduct as ClothingStoreProductModel, ClothingProductBatch
+from app.stores.clothing.bill.models import ClothingBill, ClothingBillItem
+from app.stores.clothing.setting.models import ClothingSetting, ClothingPrefix, ClothingIdCounter
+from app.stores.clothing.report.models import ClothingExpense
+
+from app.stores.agro.customer.models import AgroCustomer
+from app.stores.agro.supplier.models import AgroSupplier, AgroPurchaseOrder as AgroStorePurchaseOrderModel
+from app.stores.agro.product.models import AgroProduct as AgroStoreProductModel, AgroProductBatch
+from app.stores.agro.bill.models import AgroBill, AgroBillItem
+from app.stores.agro.setting.models import AgroSetting, AgroPrefix, AgroIdCounter
+from app.stores.agro.report.models import AgroExpense
+
+from app.stores.plastic.customer.models import PlasticCustomer
+from app.stores.plastic.supplier.models import PlasticSupplier, PlasticPurchaseOrder as PlasticStorePurchaseOrderModel
+from app.stores.plastic.product.models import PlasticProduct as PlasticStoreProductModel, PlasticProductBatch
+from app.stores.plastic.bill.models import PlasticBill, PlasticBillItem
+from app.stores.plastic.setting.models import PlasticSetting, PlasticPrefix, PlasticIdCounter
+from app.stores.plastic.report.models import PlasticExpense
+
+from app.stores.handloom.customer.models import HandloomCustomer
+from app.stores.handloom.supplier.models import HandloomSupplier, HandloomPurchaseOrder as HandloomStorePurchaseOrderModel
+from app.stores.handloom.product.models import HandloomProduct as HandloomStoreProductModel, HandloomProductBatch
+from app.stores.handloom.bill.models import HandloomBill, HandloomBillItem
+from app.stores.handloom.setting.models import HandloomSetting, HandloomPrefix, HandloomIdCounter
+from app.stores.handloom.report.models import HandloomExpense
+
+from app.stores.furniture.customer.models import FurnitureCustomer
+from app.stores.furniture.supplier.models import FurnitureSupplier, FurniturePurchaseOrder as FurnitureStorePurchaseOrderModel
+from app.stores.furniture.product.models import FurnitureProduct as FurnitureStoreProductModel, FurnitureProductBatch
+from app.stores.furniture.bill.models import FurnitureBill, FurnitureBillItem
+from app.stores.furniture.setting.models import FurnitureSetting, FurniturePrefix, FurnitureIdCounter
+from app.stores.furniture.report.models import FurnitureExpense
+
+from app.stores.bookstore.customer.models import BookstoreCustomer
+from app.stores.bookstore.supplier.models import BookstoreSupplier, BookstorePurchaseOrder
+from app.stores.bookstore.product.models import BookstoreProduct, BookstoreProductBatch
+from app.stores.bookstore.bill.models import BookstoreBill, BookstoreBillItem
+from app.stores.bookstore.setting.models import BookstoreSetting, BookstorePrefix, BookstoreIdCounter
+from app.stores.bookstore.report.models import BookstoreExpense
+
+from app.stores.medical.customer.models import MedicalCustomer
+from app.stores.medical.supplier.models import MedicalSupplier, MedicalPurchaseOrder as MedicalStorePurchaseOrderModel
+from app.stores.medical.product.models import MedicalProduct as MedicalStoreProductModel, MedicalProductBatch
+from app.stores.medical.bill.models import MedicalBill, MedicalBillItem
+from app.stores.medical.setting.models import MedicalSetting, MedicalPrefix, MedicalIdCounter
+from app.stores.medical.report.models import MedicalExpense
+
 __all__ = [
     "User",
     "PasswordResetOtp",

@@ -3,7 +3,7 @@ Grocery Store Backup Model
 """
 import datetime
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
-from ....config.database import Base
+from app.database.connection import Base
 
 
 class GroceryBackup(Base):

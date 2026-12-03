@@ -8,9 +8,9 @@ from fastapi import HTTPException
 from app.database.connection import SessionLocal
 from app.models.store_type import StoreType
 from app.models.store import Store
-from app.store_types.registry import StoreTypeRegistry
-from app.services.product_service import ProductService
-from app.schemas.product_schema import ProductCreate
+from app.stores._base.strategy_registry import StoreTypeRegistry
+from app.stores._legacy.services.product_service import ProductService
+from app.stores._legacy.schemas.product_schema import ProductCreate
 
 def test_store_types_and_product_validation():
     db = SessionLocal()
@@ -23,7 +23,7 @@ def test_store_types_and_product_validation():
             "grocery",
             "clothing",
             "medical",
-            "mobile_electronics",
+            "bookstore",
             "plastic",
             "handloom",
             "furniture",
@@ -82,21 +82,21 @@ def test_store_types_and_product_validation():
         assert is_val is True
         assert err is None
 
-        # 5. Test Mobile & Electronics Validation
-        elec_strat = StoreTypeRegistry.get_strategy("mobile_electronics")
-        is_val, err = elec_strat.validate_product_data(
-            {"name": "Smartphone"},
-            attributes={"brand": "Samsung"}
+        # 5. Test Bookstore Validation
+        book_strat = StoreTypeRegistry.get_strategy("bookstore")
+        is_val, err = book_strat.validate_product_data(
+            {"name": "The Guide"},
+            attributes={"author": "R.K. Narayan"}
         )
         assert is_val is False
-        assert "Model Number" in err or "Warranty" in err
+        assert "Publisher" in err
 
-        is_val, err = elec_strat.validate_product_data(
-            {"name": "Galaxy S24"},
+        is_val, err = book_strat.validate_product_data(
+            {"name": "The Guide"},
             attributes={
-                "brand": "Samsung",
-                "model_number": "SM-S921B",
-                "warranty_period": "1 Year"
+                "author": "R.K. Narayan",
+                "publisher": "Indian Thought Publications",
+                "isbn": "978-8185986074"
             }
         )
         assert is_val is True

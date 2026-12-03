@@ -7,28 +7,32 @@ backend_dir = Path(__file__).resolve().parent.parent
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
-from app.config.database import Base, SessionLocal, engine
+from app.database.connection import (
+    Base,
+    SessionLocal,
+    engine,
+)
 from app.models.product import Product
 from app.models.partner import Customer
 from app.models.store import Store
 from app.models.store_type import StoreType
 from app.models.user import User
-from app.schemas.auth_schema import UserRegisterRequest
-from app.schemas.invoice_schema import InvoiceCreate, InvoiceItemCreate
+from app.auth.schemas import UserRegisterRequest
+from app.stores._legacy.schemas.invoice_schema import InvoiceCreate, InvoiceItemCreate
 from app.stores.grocery.grocery_billing.schemas import MakeBillRequest, BillItemInput
 from app.stores.grocery.grocery_product.service import GroceryProductService
 from app.stores.grocery.grocery_product.schemas import GroceryProductCreate
 from app.stores.grocery.grocery_khata_customer.service import GroceryKhataCustomerService
 from app.stores.grocery.grocery_khata_customer.schemas import GroceryCustomerCreate
-from app.services.auth_service import AuthService
-from app.services.billing_service import BillingService
+from app.auth.service import AuthService
+from app.stores._legacy.services.billing_service import BillingService
 from app.stores.grocery.grocery_billing.service import GroceryBillingService
-from app.routes.store_routes import get_store_info, update_store_info
-from app.api.v1.settings_router import (
+from app.stores._platform.store_routes import get_store_info, update_store_info
+from app.stores._legacy.v1_routes.settings_router import (
     get_invoice_template_preference,
     update_invoice_template_preference,
 )
-from app.api.v1.billing_router import get_invoice_pdf as standard_get_invoice_pdf
+from app.stores._legacy.v1_routes.billing_router import get_invoice_pdf as standard_get_invoice_pdf
 from app.stores.grocery.grocery_billing.router import get_invoice_pdf as grocery_get_invoice_pdf
 
 
@@ -36,7 +40,7 @@ class TestStoreInfoAndInvoiceTemplates(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         Base.metadata.create_all(bind=engine)
-        from app.migrations import ensure_grocery_schema
+        from app.database.migrations import ensure_grocery_schema
         ensure_grocery_schema(engine)
         db = SessionLocal()
         try:

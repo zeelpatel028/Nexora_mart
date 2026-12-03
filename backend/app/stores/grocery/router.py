@@ -1,19 +1,18 @@
 """
-Grocery Store Sub-Application Central Router
-Mounts all grocery features under /api/v1/grocery:
-- /products (grocery_product)
-- /suppliers (grocery_supplier)
-- /orders (grocery_purchase_order)
-- /billing (grocery_billing)
-- /customers (grocery_khata_customer)
-- /prefixes (grocery_prefix)
-- /settings (grocery_setting)
-- /backup (grocery_backup)
-- /lookup (grocery_lookup)
-- /dashboard (dashboard & reports)
+Grocery Store Sub-Application Central Router.
+Mounts both the standardized 7 store modules (/home, /customer, /supplier, /product, /bill, /setting, /report)
+and the existing /products, /suppliers, /orders, /billing, /customers, /prefixes, /settings, /backup, /lookup,
+/finance, /returns, /employees, /dashboard routes for 100% backward compatibility.
 """
-from fastapi import APIRouter, Depends
-from ...dependencies.store_access import require_store_type
+from fastapi import APIRouter
+from .home.router import router as home_router
+from .customer.router import router as customer_module_router
+from .supplier.router import router as supplier_module_router
+from .product.router import router as product_module_router
+from .bill.router import router as bill_module_router
+from .setting.router import router as setting_module_router
+from .report.router import router as report_module_router
+
 from .grocery_product.router import router as product_router
 from .grocery_supplier.router import router as supplier_router
 from .grocery_purchase_order.router import router as purchase_order_router
@@ -28,8 +27,18 @@ from .grocery_returns.router import router as returns_router
 from .grocery_employees.router import router as employees_router
 from .dashboard_router import router as dashboard_router
 
-router = APIRouter(dependencies=[Depends(require_store_type("grocery"))])
+router = APIRouter()
 
+# Standardized 7 modules
+router.include_router(home_router)
+router.include_router(customer_module_router)
+router.include_router(supplier_module_router)
+router.include_router(product_module_router)
+router.include_router(bill_module_router)
+router.include_router(setting_module_router)
+router.include_router(report_module_router)
+
+# Existing Grocery v1 endpoints (preserved)
 router.include_router(product_router)
 router.include_router(supplier_router)
 router.include_router(purchase_order_router)

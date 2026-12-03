@@ -10,10 +10,10 @@ from app.database.connection import SessionLocal
 from app.models.user import User
 from app.models.store import Store
 from app.models.invoice import Invoice
-from app.services.cache_service import CacheService
-from app.utils.security import get_password_hash
-from app.routes.report_routes import get_sales_analytics as route_get_sales_analytics
-from app.routes.report_routes import get_analytics_overview as route_get_analytics_overview
+from app.common.cache import CacheService
+from app.common.security import get_password_hash
+from app.stores._legacy.routes.report_routes import get_sales_analytics as route_get_sales_analytics
+from app.stores._legacy.routes.report_routes import get_analytics_overview as route_get_analytics_overview
 
 def test_reports_sales_analytics():
     print("\n" + "=" * 60)

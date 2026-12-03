@@ -7,16 +7,12 @@ from .models import GroceryBill, GroceryBillItem, GroceryInvoice
 from .schemas import MakeBillRequest
 from .cache import invalidate_billing_cache
 from ..grocery_product.models import GroceryProduct, GroceryProductBatch, GroceryStockMovement
-from ..grocery_product.cache import invalidate_products_cache
 from ..grocery_khata_customer.models import GroceryCustomer
-from ..grocery_khata_customer.cache import invalidate_customers_cache
 from ..grocery_finance.models import GroceryPayment
 from ..grocery_setting.models import GrocerySetting
 from ....models.store import Store, StoreInvoicePreference
-from ....services.cache_service import CacheService
-from ....services.billing_service import normalize_payment_method
-from ....utils.id_generator import generate_next_id
-from ....utils.pdf import generate_invoice_pdf
+from app.common.id_generator import generate_next_id
+from app.common.pdf import generate_invoice_pdf
 
 
 class GroceryBillingService:
@@ -35,25 +31,18 @@ class GroceryBillingService:
             if existing_bill:
                 return GroceryBillingService.get_invoice_detail(db, store.id, existing_bill.id)
 
-        raw_cust_type = (data.customer_type or "walk_in").lower().strip()
-        raw_method = (data.payment_method or ("KHATA" if raw_cust_type == "khata" else "CASH")).strip().upper()
-        norm_method = normalize_payment_method(raw_method)
-
-        is_khata = norm_method == "KHATA"
-        cust_type = "khata" if is_khata else ("khata" if raw_cust_type == "khata" and data.customer_id else "walk_in")
-
+        cust_type = data.customer_type.lower().strip()
         customer = None
-        if data.customer_id:
+        if cust_type == "khata":
+            if not data.customer_id:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Khata customer ID is required.")
             customer = db.query(GroceryCustomer).filter(
                 GroceryCustomer.id == data.customer_id,
                 GroceryCustomer.store_id == store.id,
                 GroceryCustomer.is_deleted == False
             ).first()
             if not customer:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found.")
-
-        if is_khata and not customer:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Debit (Khata) billing requires selecting a customer.")
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Khata customer not found.")
 
         # Generate sequential invoice code: S001_INV_0001
         invoice_code = generate_next_id(db, store.id, "invoice")
@@ -152,23 +141,13 @@ class GroceryBillingService:
         discount_val = min(float(data.discount_amount or 0.0), grand_total_amount)
         final_grand_total = round(max(0.0, grand_total_amount - discount_val), 2)
 
-        # Payment logic:
-        # - Debit (Khata): paid_amount MUST be 0.0, entire bill is unpaid/outstanding
-        # - Cash / UPI / Card: mark paid when full amount received (defaults to full amount for walk-in/non-khata)
-        if is_khata:
-            paid_val = 0.0
-            payment_status_val = "unpaid"
-            paid_at_val = None
-        elif cust_type == "khata" and (data.paid_amount is None or float(data.paid_amount) < final_grand_total):
-            paid_val = round(max(0.0, float(data.paid_amount or 0.0)), 2)
-            payment_status_val = "unpaid"
-            paid_at_val = None
-        else:
-            raw_paid = final_grand_total if data.paid_amount is None else float(data.paid_amount)
-            is_paid = (raw_paid >= final_grand_total) or (cust_type == "walk_in" and data.paid_amount is None)
-            paid_val = final_grand_total if is_paid else round(max(0.0, raw_paid), 2)
-            payment_status_val = "paid" if is_paid else "unpaid"
-            paid_at_val = now if is_paid else None
+        # Payment status: Walk-in is paid immediately; Khata is unpaid by default unless paid in full
+        is_paid = (cust_type == "walk_in") or (
+            data.paid_amount is not None and float(data.paid_amount) >= final_grand_total and final_grand_total > 0
+        )
+        paid_val = final_grand_total if is_paid else float(data.paid_amount or 0.0)
+        payment_status_val = "paid" if is_paid else "unpaid"
+        paid_at_val = now if is_paid else None
 
         # Resolve active invoice template from store preferences if not explicitly passed
         resolved_tpl = (data.template_id or "").strip()
@@ -186,15 +165,15 @@ class GroceryBillingService:
             invoice_code=invoice_code,
             customer_type=cust_type,
             customer_id=customer.id if customer else None,
-            walk_in_name=customer.name if customer else data.walk_in_name,
-            walk_in_phone=customer.phone if customer else data.walk_in_phone,
-            walk_in_address=customer.address if customer else data.walk_in_address,
+            walk_in_name=data.walk_in_name if cust_type == "walk_in" else None,
+            walk_in_phone=data.walk_in_phone if cust_type == "walk_in" else None,
+            walk_in_address=data.walk_in_address if cust_type == "walk_in" else None,
             subtotal=round(total_subtotal, 2),
             total_tax=round(total_tax_amount, 2),
             discount_amount=round(discount_val, 2),
             grand_total=final_grand_total,
             paid_amount=round(paid_val, 2),
-            payment_method=norm_method,
+            payment_method=(data.payment_method or ("KHATA" if cust_type == "khata" else "CASH")).upper(),
             idempotency_key=data.idempotency_key,
             payment_status=payment_status_val,
             paid_at=paid_at_val,
@@ -245,13 +224,6 @@ class GroceryBillingService:
         db.commit()
         db.refresh(bill)
         invalidate_billing_cache(store.id)
-        invalidate_products_cache(store.id)
-        invalidate_customers_cache(store.id)
-        try:
-            CacheService.invalidate_dashboard_summary(store.id)
-            CacheService.invalidate_sales_analytics(store.id)
-        except Exception:
-            pass
 
         return GroceryBillingService.get_invoice_detail(db, store.id, bill.id)
 
@@ -462,7 +434,7 @@ class GroceryBillingService:
         cust_name = bill.walk_in_name or "Walk-in Customer"
         cust_phone = bill.walk_in_phone or ""
         cust_addr = bill.walk_in_address or ""
-        customer_balance = 0.0
+        customer_khata_balance = 0.0
 
         if bill.customer_id:
             c = db.query(GroceryCustomer).filter(
@@ -479,7 +451,7 @@ class GroceryBillingService:
                 GroceryBill.payment_status == "unpaid",
                 GroceryBill.is_deleted == False,
             ).all()
-            customer_balance = round(
+            customer_khata_balance = round(
                 sum(max(0.0, float(ub.grand_total or 0.0) - float(ub.paid_amount or 0.0)) for ub in unpaid_rows),
                 2,
             )
@@ -527,7 +499,7 @@ class GroceryBillingService:
             "customer_name": cust_name,
             "customer_phone": cust_phone,
             "customer_address": cust_addr,
-            "customer_balance": customer_balance,
+            "customer_balance": customer_khata_balance,
             "subtotal": bill.subtotal,
             "total_tax": bill.total_tax,
             "tax_amount": bill.total_tax,

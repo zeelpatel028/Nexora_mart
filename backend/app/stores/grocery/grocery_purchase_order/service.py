@@ -10,7 +10,7 @@ from ..grocery_product.models import GroceryProduct, GroceryProductBatch, Grocer
 from ..grocery_supplier.models import GrocerySupplier
 from ..grocery_finance.models import GroceryPayment
 from ....models.store import Store
-from ....utils.id_generator import generate_next_id
+from app.common.id_generator import generate_next_id
 
 
 class GroceryPurchaseOrderService:

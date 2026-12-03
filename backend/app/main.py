@@ -23,60 +23,15 @@ from sqlalchemy import inspect, text
 
 logger = logging.getLogger("nmart.api")
 
-from app.core.config import settings
-from app.core.redis_client import redis_client
+from app.common.config import settings
+from app.common.redis_client import redis_client
 from app.database.connection import Base, engine, SessionLocal
-from app.middleware.cors_middleware import setup_cors
-from app.middleware.rate_limiter import RateLimiterMiddleware
-from app.middleware.security_headers_middleware import SecurityHeadersMiddleware
+from app.common.middleware import setup_cors
+from app.common.middleware import RateLimiterMiddleware
+from app.common.middleware import SecurityHeadersMiddleware
 from app.models import *  # Import all models so Base.metadata knows about them
-from app.models.user import User
-from app.utils.security import get_password_hash
-from app.services.seed_service import seed_categories_and_fields
-from app.routes import (
-    auth_router,
-    store_type_router,
-    store_router,
-    category_router,
-    brand_router,
-    product_router,
-    clothing_product_router,
-    agro_product_router,
-    medical_product_router,
-    electronics_product_router,
-    plastic_product_router,
-    handloom_product_router,
-    furniture_product_router,
-    common_product_router,
-    inventory_router,
-    sale_router,
-    bill_router,
-    order_router,
-    purchase_router,
-    partner_router,
-    finance_router,
-    report_router,
-    account_router,
-    unit_router,
-    employee_router,
-    return_router,
-    cart_router,
-    wishlist_router
-)
-from app.api.v1.billing_router import router as v1_billing_router
-from app.api.v1.orders_router import router as v1_orders_router
-from app.api.v1.customers_router import router as v1_customers_router
-from app.api.v1.suppliers_router import router as v1_suppliers_router
-from app.api.v1.store_prefixes_router import router as v1_store_prefixes_router
-from app.api.v1.settings_router import router as v1_settings_router
-from app.stores.grocery.router import router as grocery_v1_router
-from app.stores.clothing.routes import router as clothing_v1_router
-from app.stores.medical.routes import router as medical_v1_router
-from app.stores.electronics.routes import router as electronics_v1_router
-from app.stores.plastic.routes import router as plastic_v1_router
-from app.stores.handloom.routes import router as handloom_v1_router
-from app.stores.furniture.routes import router as furniture_v1_router
-from app.stores.agro.routes import router as agro_v1_router
+from app.common.seed import seed_categories_and_fields
+from app.api_router import register_api_routes
 
 
 def run_db_migrations():
@@ -97,78 +52,59 @@ def run_db_migrations():
     except Exception as e:
         logger.warning(f"Notice: Automatic migration runner encountered ({e})")
     try:
-        from app.migrations import ensure_grocery_schema
+        from app.database.migrations import ensure_grocery_schema
         ensure_grocery_schema(engine)
     except Exception as e:
         logger.warning(f"Notice: Grocery schema sync encountered ({e})")
 
 
 def seed_initial_data():
+    """
+    Seed system-level store types, categories, and units only.
+    Never inserts demo users, demo customers, demo suppliers, demo products, or sample bills.
+    """
     db = SessionLocal()
     try:
-        # Seed standardized categories, category fields, units
         seed_categories_and_fields(db)
-
-        # Seed or sync demo user (only when explicitly enabled or in development mode)
-        if settings.SEED_DEMO_DATA or settings.is_dev:
-            demo_user = db.query(User).filter(User.email == "demo@nmart.com").first()
-            if not demo_user:
-                demo = User(
-                    first_name="Alex",
-                    surname="Morgan",
-                    email="demo@nmart.com",
-                    phone="+1-555-0199",
-                    store_type="Grocery Store",
-                    shop_category="Grocery Store",
-                    shop_category_id=1,
-                    hashed_password=get_password_hash("password123"),
-                    is_active=True
-                )
-                db.add(demo)
-                db.commit()
-            else:
-                updated = False
-                if not demo_user.shop_category:
-                    demo_user.shop_category = "Grocery Store"
-                    updated = True
-                if not demo_user.shop_category_id:
-                    demo_user.shop_category_id = 1
-                    updated = True
-                if updated:
-                    db.commit()
-
-        # Sync legacy records & seed 14-day demo data ONLY for empty Grocery stores
-        from app.models.store import Store
-        from app.stores.grocery.seed_demo import is_grocery_store, seed_grocery_14_days_demo
-        from app.stores.grocery.legacy_sync import migrate_legacy_grocery_store_data
-        active_stores = db.query(Store).filter(Store.is_active == True).all()
-        for gs in active_stores:
-            if is_grocery_store(gs):
-                try:
-                    migrate_legacy_grocery_store_data(db, gs)
-                except Exception as sync_err:
-                    db.rollback()
-                    logger.warning(f"Skipping legacy sync for store {gs.id}: {sync_err}")
-                try:
-                    seed_grocery_14_days_demo(db, gs)
-                except Exception as seed_err:
-                    db.rollback()
-                    logger.warning(f"Skipping demo seed for store {gs.id}: {seed_err}")
     except Exception as e:
         db.rollback()
-        logger.error(f"Error seeding initial data: {e}", exc_info=True)
+        logger.error(f"Error seeding system metadata: {e}", exc_info=True)
     finally:
         db.close()
 
 
+_db_init_lock = threading.Lock()
+_db_initialized = False
+
+
 def initialize_database():
-    try:
-        # Never use create_all as a replacement for Alembic on populated production DBs
-        if engine.dialect.name == "sqlite" or not inspect(engine).has_table("users"):
-            Base.metadata.create_all(bind=engine)
-        seed_initial_data()
-    except Exception as e:
-        logger.error(f"Database initialization error: {e}", exc_info=True)
+    global _db_initialized
+    with _db_init_lock:
+        if _db_initialized:
+            return
+        try:
+            has_users = inspect(engine).has_table("users")
+            if not has_users:
+                # Fresh database: create all ORM tables cleanly, then stamp Alembic head
+                Base.metadata.create_all(bind=engine)
+                try:
+                    from alembic.config import Config
+                    from alembic import command
+                    alembic_ini = _BACKEND_DIR / "alembic.ini"
+                    if alembic_ini.exists():
+                        alembic_cfg = Config(str(alembic_ini))
+                        alembic_cfg.set_main_option("script_location", str(_BACKEND_DIR / "alembic"))
+                        command.stamp(alembic_cfg, "head")
+                except Exception as e:
+                    logger.warning(f"Notice: Alembic stamp on fresh DB encountered ({e})")
+            else:
+                run_db_migrations()
+                if engine.dialect.name == "sqlite":
+                    Base.metadata.create_all(bind=engine)
+            seed_initial_data()
+            _db_initialized = True
+        except Exception as e:
+            logger.error(f"Database initialization error: {e}", exc_info=True)
 
 
 @asynccontextmanager
@@ -313,65 +249,8 @@ def create_application() -> FastAPI:
             headers=cors_hdrs
         )
 
-    # Mount API routers under /api and /api/v1
-    # Note: v1_* routers are mounted before legacy partner/order routers so
-    # static routes like /customers/dashboard and /suppliers/dashboard match before /{id}.
-    all_routers = [
-        auth_router,
-        store_type_router,
-        store_router,
-        category_router,
-        brand_router,
-        product_router,
-        clothing_product_router,
-        agro_product_router,
-        medical_product_router,
-        electronics_product_router,
-        plastic_product_router,
-        handloom_product_router,
-        furniture_product_router,
-        common_product_router,
-        inventory_router,
-        sale_router,
-        bill_router,
-        v1_billing_router,
-        v1_orders_router,
-        v1_customers_router,
-        v1_suppliers_router,
-        v1_store_prefixes_router,
-        v1_settings_router,
-        order_router,
-        purchase_router,
-        partner_router,
-        finance_router,
-        report_router,
-        account_router,
-        unit_router,
-        employee_router,
-        return_router,
-        cart_router,
-        wishlist_router,
-    ]
-    for r in all_routers:
-        app.include_router(r, prefix=settings.API_V1_PREFIX)
-        if settings.API_V1_PREFIX != "/api/v1":
-            app.include_router(r, prefix="/api/v1")
-
-    # Store-Wise V1 Modular Sub-Applications (strictly guarded by store type)
-    store_routers = [
-        ("grocery", grocery_v1_router),
-        ("clothing", clothing_v1_router),
-        ("medical", medical_v1_router),
-        ("electronics", electronics_v1_router),
-        ("mobile_electronics", electronics_v1_router),
-        ("plastic", plastic_v1_router),
-        ("handloom", handloom_v1_router),
-        ("furniture", furniture_v1_router),
-        ("agro", agro_v1_router),
-    ]
-    for st_prefix, st_router in store_routers:
-        app.include_router(st_router, prefix=f"/api/v1/{st_prefix}")
-        app.include_router(st_router, prefix=f"/api/{st_prefix}")
+    # Mount all common, legacy, and 8 store-wise routers via central api_router
+    register_api_routes(app, api_prefix=settings.API_V1_PREFIX)
 
     @app.get("/", tags=["Root"], operation_id="root_get")
     def root():
@@ -407,7 +286,7 @@ def create_application() -> FastAPI:
             "message": "Tulsi Mart API Healthy" if db_ok else "Tulsi Mart API Degraded",
             "service": settings.PROJECT_NAME,
             "environment": settings.ENVIRONMENT,
-            "database": {"connected": db_ok, "dialect": db_dialect},
+            "database": {"connected": db_ok, "dialect": db_dialect, "initialized": _db_initialized},
             "redis": redis_client.get_status()
         }
 

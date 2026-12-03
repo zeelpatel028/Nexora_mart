@@ -5,8 +5,8 @@ import datetime
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from ...dependencies.database import get_db
-from ...dependencies.store_access import get_current_store
+from app.database.session import get_db
+from app.auth.dependencies import get_current_store
 from ...models.store import Store
 from .grocery_billing.models import GroceryBill
 from .grocery_product.models import GroceryProduct, GroceryProductBatch
@@ -121,8 +121,9 @@ def get_sales_report(
     db: Session = Depends(get_db),
     store: Store = Depends(get_current_store)
 ):
+    days_val = days if isinstance(days, int) else 7
     now = datetime.datetime.now(datetime.timezone.utc)
-    cutoff = now - datetime.timedelta(days=days)
+    cutoff = now - datetime.timedelta(days=days_val)
 
     agg = db.query(
         func.coalesce(func.sum(GroceryBill.grand_total), 0.0),

@@ -1,8 +1,8 @@
 from typing import List
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from ....dependencies.database import get_db
-from ....dependencies.auth import get_current_user
+from app.database.session import get_db
+from app.auth.dependencies import get_current_user
 from ....models.user import User
 from .schemas import GSTRateResponse, UnitResponse
 from .service import GroceryLookupService

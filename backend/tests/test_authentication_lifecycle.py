@@ -10,18 +10,18 @@ from app.models.user import User
 from app.models.store import Store
 from app.models.store_type import StoreType
 from app.models.refresh_token import RefreshToken
-from app.schemas.auth_schema import (
+from app.auth.schemas import (
     UserRegisterRequest,
     UserLoginRequest,
-    RefreshTokenRequest
+    RefreshTokenRequest,
 )
-from app.services.auth_service import AuthService
-from app.utils.security import (
+from app.auth.service import AuthService
+from app.common.security import (
     decode_access_token,
     verify_password,
-    hash_refresh_token
+    hash_refresh_token,
 )
-from app.core.config import settings
+from app.common.config import settings
 
 def test_registration_and_login_lifecycle():
     db = SessionLocal()
