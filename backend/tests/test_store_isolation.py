@@ -12,13 +12,17 @@ from app.models.store_type import StoreType
 from app.models.product import Product
 from app.models.partner import Customer
 from app.models.order import Order
-from app.schemas.auth_schema import UserRegisterRequest
-from app.schemas.product_schema import ProductCreate, ProductUpdate
-from app.services.auth_service import AuthService
-from app.services.store_service import StoreService
-from app.services.product_service import ProductService
-from app.services.report_service import ReportService
-from app.routes.product_routes import get_product, update_product, delete_product
+from app.auth.schemas import UserRegisterRequest
+from app.stores._legacy.schemas.product_schema import ProductCreate, ProductUpdate
+from app.auth.service import AuthService
+from app.stores._platform.store_service import StoreService
+from app.stores._legacy.services.product_service import ProductService
+from app.stores._legacy.services.report_service import ReportService
+from app.stores._legacy.routes.product_routes import (
+    get_product,
+    update_product,
+    delete_product,
+)
 
 def test_store_isolation_and_cross_access_prevention():
     db = SessionLocal()

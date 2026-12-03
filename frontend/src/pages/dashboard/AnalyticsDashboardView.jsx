@@ -17,97 +17,47 @@ export const AnalyticsDashboardView = ({
     return rawTrend.replace(/^[↑↓▲▼\s]+/, '').trim();
   };
 
-  // Fallback defaults if backend is loading
+  // Real metrics with clean zero-value fallbacks (no hardcoded demo numbers)
   const stats = analyticsData?.stats || [
     {
       id: 'sales',
       title: "Today's Sales",
-      value: '₹ 45,850',
-      trend: '↑ +12.5%',
+      value: '₹ 0',
+      trend: '0%',
       is_positive: true,
       color_scheme: 'orange'
     },
     {
       id: 'orders',
-      title: 'Total Orders',
-      value: '248',
-      trend: '↑ +8.2%',
+      title: 'Total Bills',
+      value: '0',
+      trend: '0%',
       is_positive: true,
       color_scheme: 'red'
     },
     {
       id: 'products',
       title: 'Total Products',
-      value: '1,250',
+      value: '0',
       subtitle: 'Active stock',
       color_scheme: 'blue'
     },
     {
       id: 'employees',
-      title: 'Employees',
-      value: '12',
-      subtitle: 'Active staff',
+      title: 'Suppliers',
+      value: '0',
+      subtitle: 'Active partners',
       color_scheme: 'green'
     }
   ];
 
-  const salesData = analyticsData?.sales_overview || [
-    { day: 'Mon', sales: 18500, orders: 85 },
-    { day: 'Tue', sales: 22400, orders: 110 },
-    { day: 'Wed', sales: 19800, orders: 78 },
-    { day: 'Thu', sales: 27900, orders: 135 },
-    { day: 'Fri', sales: 34100, orders: 162 },
-    { day: 'Sat', sales: 38900, orders: 178 },
-    { day: 'Sun', sales: 36200, orders: 164 }
-  ];
+  const salesData = analyticsData?.sales_overview || [];
 
-  const categorySegments = analyticsData?.category_sales || [
-    { name: 'Grocery', percentage: 28, color: '#FF6A1A' },
-    { name: 'Beverages', percentage: 18, color: '#FFB82E' },
-    { name: 'Snacks', percentage: 15, color: '#0EA5E9' },
-    { name: 'Personal Care', percentage: 12, color: '#10B981' },
-    { name: 'Household', percentage: 10, color: '#F43F5E' },
-    { name: 'Others', percentage: 17, color: '#6366F1' }
-  ];
+  const categorySegments = analyticsData?.category_sales || [];
 
-  const activities = analyticsData?.recent_activities || [
-    {
-      id: 'act-1',
-      title: 'New sale completed',
-      description: 'Order #1025 • ₹ 850',
-      timestamp: '5 minutes ago',
-      icon: 'cart'
-    },
-    {
-      id: 'act-2',
-      title: 'Product added',
-      description: 'Rice 1kg added to inventory',
-      timestamp: '20 minutes ago',
-      icon: 'box'
-    },
-    {
-      id: 'act-3',
-      title: 'Employee login',
-      description: 'Rahul logged in',
-      timestamp: '30 minutes ago',
-      icon: 'user'
-    },
-    {
-      id: 'act-4',
-      title: 'Stock updated',
-      description: 'Wheat Flour stock updated (50 units)',
-      timestamp: '1 hour ago',
-      icon: 'refresh'
-    }
-  ];
+  const activities = analyticsData?.recent_activities || [];
 
-  const lowStockProducts = analyticsData?.low_stock_products || [
-    { id: 1, name: 'Rice (5kg)', stock: '8 units', status: 'Low Stock', status_color: 'danger', icon: '🍚' },
-    { id: 2, name: 'Cooking Oil (1L)', stock: '12 units', status: 'Low Stock', status_color: 'danger', icon: '🍾' },
-    { id: 3, name: 'Sugar (1kg)', stock: '15 units', status: 'Running Low', status_color: 'warning', icon: '📦' },
-    { id: 4, name: 'Toor Dal (1kg)', stock: '20 units', status: 'Running Low', status_color: 'warning', icon: '🥣' },
-    { id: 5, name: 'Tea (250g)', stock: '28 units', status: 'Running Low', status_color: 'warning', icon: '☕' }
-  ];
+  const lowStockProducts = analyticsData?.low_stock_products || [];
 
   // SVG Chart Dimensions
   const chartWidth = 520;
@@ -161,7 +111,7 @@ export const AnalyticsDashboardView = ({
               <line x1="8" y1="2" x2="8" y2="6"></line>
               <line x1="3" y1="10" x2="21" y2="10"></line>
             </svg>
-            <span>{analyticsData?.date_display || 'Tue, 3 Nov 2026'}</span>
+            <span>{analyticsData?.date_display || new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
           </div>
 
           <div className="dropdown">
@@ -197,7 +147,7 @@ export const AnalyticsDashboardView = ({
             </div>
             <div className="stat-content mt-3">
               <span className="stat-card-label">{stats[0]?.title || "Today's Sales"}</span>
-              <h2 className="stat-card-value text-dark my-1">{stats[0]?.value || '₹ 45,850'}</h2>
+              <h2 className="stat-card-value text-dark my-1">{stats[0]?.value || '₹ 0'}</h2>
               <div className="d-flex align-items-center gap-1 stat-trend-badge text-success">
                 <span className="trend-arrow">↑</span>
                 <span className="trend-text">+{formatTrend(stats[0]?.trend).replace(/^\+/, '')}</span>
@@ -226,7 +176,7 @@ export const AnalyticsDashboardView = ({
             </div>
             <div className="stat-content mt-3">
               <span className="stat-card-label">{stats[1]?.title || 'Total Orders'}</span>
-              <h2 className="stat-card-value text-dark my-1">{stats[1]?.value || '248'}</h2>
+              <h2 className="stat-card-value text-dark my-1">{stats[1]?.value || '0'}</h2>
               <div className="d-flex align-items-center gap-1 stat-trend-badge text-success">
                 <span className="trend-arrow">↑</span>
                 <span className="trend-text">+{formatTrend(stats[1]?.trend).replace(/^\+/, '')}</span>
@@ -255,7 +205,7 @@ export const AnalyticsDashboardView = ({
             </div>
             <div className="stat-content mt-3">
               <span className="stat-card-label">{stats[2]?.title || 'Total Products'}</span>
-              <h2 className="stat-card-value text-dark my-1">{stats[2]?.value || '1,250'}</h2>
+              <h2 className="stat-card-value text-dark my-1">{stats[2]?.value || '0'}</h2>
               <div className="stat-subtext text-secondary">
                 {stats[2]?.subtitle || 'Active stock'}
               </div>
@@ -284,7 +234,7 @@ export const AnalyticsDashboardView = ({
             </div>
             <div className="stat-content mt-3">
               <span className="stat-card-label">{stats[3]?.title || 'Employees'}</span>
-              <h2 className="stat-card-value text-dark my-1">{stats[3]?.value || '12'}</h2>
+              <h2 className="stat-card-value text-dark my-1">{stats[3]?.value || '0'}</h2>
               <div className="stat-subtext text-secondary">
                 {stats[3]?.subtitle || 'Active staff'}
               </div>

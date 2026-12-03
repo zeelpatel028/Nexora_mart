@@ -2,7 +2,7 @@
 Grocery Lookup Models: GST Rates and Measurement Units
 """
 from sqlalchemy import Column, Integer, String, Float
-from ....config.database import Base
+from app.database.connection import Base
 
 
 class GroceryGSTRate(Base):

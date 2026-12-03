@@ -125,3 +125,4 @@ export const HandloomAddProductScreen: React.FC = () => {
   );
 };
 
+export default HandloomAddProductScreen;

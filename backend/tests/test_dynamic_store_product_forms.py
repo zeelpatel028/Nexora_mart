@@ -18,9 +18,9 @@ from app.models.user import User
 from app.models.store import Store, ShopCategory
 from app.models.store_type import StoreType
 from app.models.product import Product, ProductAttributeValue, ProductExtraDetail
-from app.services.product_service import ProductService
-from app.schemas.product_schema import ProductCreate, ProductUpdate
-from app.store_types.registry import StoreTypeRegistry
+from app.stores._legacy.services.product_service import ProductService
+from app.stores._legacy.schemas.product_schema import ProductCreate, ProductUpdate
+from app.stores._base.strategy_registry import StoreTypeRegistry
 
 def run_tests():
     db = SessionLocal()

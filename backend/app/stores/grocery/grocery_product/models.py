@@ -5,7 +5,7 @@ import datetime
 import uuid
 from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, ForeignKey, Index
 from sqlalchemy.orm import relationship, synonym
-from ....config.database import Base
+from app.database.connection import Base
 
 
 class GroceryProduct(Base):

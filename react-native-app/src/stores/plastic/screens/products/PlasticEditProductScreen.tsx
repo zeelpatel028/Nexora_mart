@@ -216,3 +216,4 @@ export const PlasticEditProductScreen: React.FC = () => {
   );
 };
 
+export default PlasticEditProductScreen;

@@ -1,24 +1,35 @@
 import apiClient from '../../../api/apiClient';
+import { getStoreEndpoints } from '../../../api/endpoints';
+
+const EP = getStoreEndpoints('agro');
 
 export const settingsApi = {
   getShopSettings: async () => {
-    const res = await apiClient.get('/settings/shop');
-    return (res && (res as any).data !== undefined) ? (res as any).data : res;
+    const res = await apiClient.get(EP.SETTING.GET);
+    return res && (res as any).data !== undefined ? (res as any).data : res;
   },
 
   updateShopSettings: async (data: any) => {
-    const res = await apiClient.put('/settings/shop', data);
-    return (res && (res as any).data !== undefined) ? (res as any).data : res;
+    const res = await apiClient.put(EP.SETTING.UPDATE, data);
+    return res && (res as any).data !== undefined ? (res as any).data : res;
   },
 
   exportBackup: async () => {
     const res = await apiClient.get('/settings/backup');
-    return (res && (res as any).data !== undefined) ? (res as any).data : res;
+    return res && (res as any).data !== undefined ? (res as any).data : res;
   },
 
   restoreBackup: async (payload: any) => {
     const res = await apiClient.post('/settings/restore', payload);
-    return (res && (res as any).data !== undefined) ? (res as any).data : res;
+    return res && (res as any).data !== undefined ? (res as any).data : res;
+  },
+
+  getInvoiceTemplate: async () => {
+    return apiClient.get('/settings/invoice-template');
+  },
+
+  updateInvoiceTemplate: async (payload: any) => {
+    return apiClient.put('/settings/invoice-template', payload);
   },
 };
 

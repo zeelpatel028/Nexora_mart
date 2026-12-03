@@ -24,10 +24,14 @@ backend_dir = Path(__file__).resolve().parent.parent
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
-from app.config.database import Base, engine, SessionLocal
+from app.database.connection import (
+    Base,
+    engine,
+    SessionLocal,
+)
 from app.models.user import User
 from app.models.store import Store
-from app.utils.security import get_password_hash
+from app.common.security import get_password_hash
 from app.models.grocery import (
     GroceryProduct,
     GroceryProductBatch,
@@ -76,7 +80,7 @@ from app.services.grocery import (
     GroceryReturnService,
     GroceryBackupService,
 )
-from app.migrations import ensure_grocery_schema
+from app.database.migrations import ensure_grocery_schema
 from app.stores.grocery.dashboard_router import (
     get_dashboard_overview,
     get_sales_report,
@@ -153,7 +157,7 @@ class TestGroceryUpgradeE2E(unittest.TestCase):
             User.__table__.create(bind=temp_engine, checkfirst=True)
             Store.__table__.create(bind=temp_engine, checkfirst=True)
 
-            from app.migrations import ensure_grocery_schema
+            from app.database.migrations import ensure_grocery_schema
             ensure_grocery_schema(temp_engine)
 
             insp = inspect(temp_engine)
@@ -472,7 +476,7 @@ class TestGroceryUpgradeE2E(unittest.TestCase):
     def test_legacy_grocery_invoices_with_child_fk_preserved_on_upgrade(self):
         """Simulate legacy 5d6e7f8a9b0c schema with child `grocery_invoice_items` FK referencing `grocery_invoices` and populated rows."""
         from sqlalchemy import event, text
-        from app.migrations import ensure_grocery_schema
+        from app.database.migrations import ensure_grocery_schema
 
         with tempfile.TemporaryDirectory() as tmpdir:
             db_path = Path(tmpdir) / "legacy_fk_copy.db"
@@ -579,7 +583,7 @@ class TestGroceryUpgradeE2E(unittest.TestCase):
     def test_mysql_inplace_upgrade_never_drops_grocery_invoices(self):
         """Verify MySQL dialect path alters `grocery_invoices` in-place without DROP TABLE or FOREIGN_KEY_CHECKS=0."""
         from unittest.mock import MagicMock, patch
-        from app.migrations import get_grocery_migration_module
+        from app.database.migrations import get_grocery_migration_module
 
         mig = get_grocery_migration_module()
         executed_sql: list[str] = []

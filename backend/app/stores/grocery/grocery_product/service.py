@@ -7,7 +7,7 @@ from .models import GroceryProduct, GroceryProductBatch, GroceryStockMovement
 from .schemas import GroceryProductCreate, GroceryProductUpdate
 from .cache import get_cached_products, set_cached_products, invalidate_products_cache
 from ..grocery_supplier.models import GrocerySupplier
-from ....utils.id_generator import generate_next_id, preview_next_id
+from app.common.id_generator import generate_next_id, preview_next_id
 
 
 class GroceryProductService:

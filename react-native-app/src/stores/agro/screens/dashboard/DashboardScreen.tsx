@@ -30,7 +30,7 @@ const STORE_LABELS: Record<string, string> = {
   grocery: 'Grocery & Kirana',
   clothing: 'Clothing & Apparel',
   medical: 'Pharmacy & Medical',
-  mobile_electronics: 'Mobile & Electronics',
+  bookstore: 'Bookstore & Stationery',
   electronics: 'Electronics & Appliances',
   plastic: 'Plastic & Kitchenware',
   handloom: 'Handloom & Textiles',

@@ -17,6 +17,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../../navigation/types';
 import { useTheme } from '../../hooks/useTheme';
 import { useSettings } from '../../../../navigation/context/SettingsContext';
+import { useStore } from '../../../../navigation/context/StoreContext';
+import { useToast } from '../../../../components/common/ToastProvider';
+import apiClient from '../../../../api/apiClient';
 import supplierApi from '../../services/supplierApi';
 import AppHeader from '../../components/layout/AppHeader';
 import AppCard from '../../components/common/AppCard';
@@ -24,6 +27,9 @@ import AppButton from '../../components/common/AppButton';
 import AppInput from '../../components/common/AppInput';
 import AppDropdown from '../../components/common/AppDropdown';
 import AppIcon from '../../components/icons/AppIcon';
+import PartyActionBar from '../../../../components/partners/PartyActionBar';
+import WhatsAppStatementModal from '../../../../components/partners/WhatsAppStatementModal';
+import { callPhoneNumber, buildStatementMessage } from '../../../../utils/whatsappShare';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 const PAYMENT_METHODS = [
@@ -41,11 +47,18 @@ export const SupplierDetailScreen: React.FC = () => {
 
   const { colors, brandColors, isDark } = useTheme();
   const { currency, currencySymbol } = useSettings();
+  const { currentStore } = useStore();
+  const { showToast } = useToast();
 
   const [details, setDetails] = useState<any | null>(null);
+  const [storeInfo, setStoreInfo] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'orders' | 'payments'>('orders');
+
+  // Statement modal
+  const [showStatementModal, setShowStatementModal] = useState(false);
+  const [statementMessage, setStatementMessage] = useState('');
 
   // Pay Supplier Modal
   const [showPayModal, setShowPayModal] = useState(false);
@@ -57,16 +70,20 @@ export const SupplierDetailScreen: React.FC = () => {
   const loadDetails = useCallback(async () => {
     if (!supplierId) return;
     try {
-      const data = await supplierApi.getSupplierDetails(supplierId);
+      const [data, infoRes] = await Promise.all([
+        supplierApi.getSupplierDetails(supplierId),
+        apiClient.get<any>('/stores/info').catch(() => null),
+      ]);
       setDetails(data);
+      if (infoRes) setStoreInfo(infoRes);
     } catch (err: any) {
       console.warn('Failed to load supplier details:', err);
-      Alert.alert('Notice', 'Unable to fetch supplier records.');
+      showToast(err?.response?.data?.detail || 'Unable to fetch supplier records.', 'error');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [supplierId]);
+  }, [supplierId, showToast]);
 
   useEffect(() => {
     loadDetails();
@@ -77,52 +94,69 @@ export const SupplierDetailScreen: React.FC = () => {
     loadDetails();
   };
 
-  const handleCall = () => {
-    const phone = details?.supplier?.phone;
-    if (phone) {
-      Linking.openURL(`tel:${phone}`);
-    } else {
-      Alert.alert('No Phone', 'Supplier phone number not available.');
+  const handleCall = async () => {
+    const res = await callPhoneNumber(details?.supplier?.phone);
+    if (!res.ok) {
+      showToast(res.error || 'Supplier phone number not available.', 'error');
     }
   };
 
-  const handleShareStatement = async () => {
+  const handleShareStatement = () => {
     if (!details) return;
-    const supp = details.supplier;
-    const summ = details.summary || {};
+    const supp = details.supplier || { name: initialName || 'Supplier', balance: 0 };
+    const rawMetrics = details.metrics || details.summary || {};
     const orders = details.orders || [];
+    const payments = details.payments || [];
+    const totalPurchases = Number(
+      rawMetrics.total_amount ?? rawMetrics.total_purchases ?? supp.total_purchase_amount ?? 0,
+    );
+    const totalPaid = Number(
+      rawMetrics.total_paid ??
+        payments.reduce((a: number, p: any) => a + Number(p.amount || 0), 0),
+    );
+    const payableBalance = Number(
+      rawMetrics.pending_amount ??
+        rawMetrics.payable_balance ??
+        supp.pending_payment_amount ??
+        supp.balance ??
+        0,
+    );
 
-    let text = `*TULSI MART - SUPPLIER ACCOUNT STATEMENT*\n`;
-    text += `Supplier: ${supp.company_name || supp.name}\n`;
-    if (supp.phone) text += `Phone: ${supp.phone}\n`;
-    if (supp.gst_number) text += `GSTIN: ${supp.gst_number}\n`;
-    text += `Date: ${formatDate(new Date().toISOString())}\n`;
-    text += `--------------------------------\n`;
-    text += `Total Orders: ${summ.total_orders ?? orders.length}\n`;
-    text += `Total Purchases: ${formatCurrency(summ.total_purchases ?? 0, currency)}\n`;
-    text += `Total Paid: ${formatCurrency(summ.total_paid ?? 0, currency)}\n`;
-    text += `*OUTSTANDING PAYABLE: ${formatCurrency(summ.payable_balance ?? supp.balance ?? 0, currency)}*\n`;
-    text += `--------------------------------\n`;
-    text += `Recent Purchase Orders:\n`;
-    orders.slice(0, 10).forEach((ord: any, idx: number) => {
-      text += `${idx + 1}. ${ord.order_number} (${formatDate(ord.created_at || '')}): Total ${formatCurrency(ord.total_amount, currency)} | Status: ${ord.order_status}\n`;
+    const shopName =
+      storeInfo?.basic_store_info?.store_name?.trim() ||
+      currentStore?.name?.trim() ||
+      '';
+    const shopPhone =
+      storeInfo?.store_owner_details?.owner_phone?.trim() ||
+      storeInfo?.business_details?.business_phone?.trim() ||
+      '';
+
+    const msg = buildStatementMessage({
+      partyType: 'supplier',
+      partyName: supp.company_name || supp.name || initialName || 'Supplier',
+      partyPhone: supp.phone || '',
+      shopName,
+      shopPhone,
+      totalAmount: totalPurchases,
+      paidAmount: totalPaid,
+      outstandingBalance: payableBalance,
+      currencySymbol,
+      transactions: orders.map((ord: any) => ({
+        reference: ord.order_number || `PO-${ord.id}`,
+        date: ord.created_at || ord.order_date || '',
+        amount: Number(ord.total_amount ?? 0),
+        status: String(ord.order_status || ord.status || 'ORDERED').toUpperCase(),
+      })),
     });
-    text += `\nTulsi Mart Store Management`;
 
-    try {
-      await Share.share({
-        message: text,
-        title: `Statement for ${supp.company_name || supp.name}`,
-      });
-    } catch (err) {
-      console.warn('Share error:', err);
-    }
+    setStatementMessage(msg);
+    setShowStatementModal(true);
   };
 
   const handlePaySupplier = async () => {
     const amt = parseFloat(payAmount);
     if (!amt || amt <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid payment amount.');
+      showToast('Please enter a valid payment amount.', 'error');
       return;
     }
 
@@ -137,10 +171,10 @@ export const SupplierDetailScreen: React.FC = () => {
       setShowPayModal(false);
       setPayAmount('');
       setPayNotes('');
-      Alert.alert('Success', `Recorded payment of ${formatCurrency(amt, currency)} to supplier.`);
+      showToast(`Recorded payment of ${formatCurrency(amt, currency)} to supplier.`, 'success');
       loadDetails();
     } catch (err: any) {
-      Alert.alert('Payment Error', err.response?.data?.detail || err.message || 'Failed to record supplier payment.');
+      showToast(err.response?.data?.detail || err.message || 'Failed to record supplier payment.', 'error');
     } finally {
       setSubmittingPayment(false);
     }
@@ -222,30 +256,18 @@ export const SupplierDetailScreen: React.FC = () => {
           </View>
 
           {/* Quick Action Buttons */}
-          <View style={[styles.quickActionsRow, { borderTopColor: colors.borderLight }]}>
-            {supp.phone && (
-              <AppButton
-                title="Call"
-                variant="outline"
-                onPress={handleCall}
-                style={{ flex: 1, marginRight: 8 }}
-              />
-            )}
-            <AppButton
-              title="Pay Supplier"
-              onPress={() => {
-                setPayAmount(String(summ.payable_balance || supp.balance || ''));
-                setShowPayModal(true);
-              }}
-              style={{ flex: 1, marginRight: 8 }}
-            />
-            <AppButton
-              title="Statement"
-              variant="outline"
-              onPress={handleShareStatement}
-              style={{ flex: 1 }}
-            />
-          </View>
+          <PartyActionBar
+            onCall={handleCall}
+            onStatement={handleShareStatement}
+            onPayment={() => {
+              setPayAmount(String(summ.payable_balance || supp.balance || ''));
+              setShowPayModal(true);
+            }}
+            paymentLabel="Pay Supplier"
+            hasPhone={Boolean(supp.phone)}
+            isDark={isDark}
+            primaryColor={brandColors.primaryOrange}
+          />
         </AppCard>
 
         {/* 2. Summary Metrics */}
@@ -426,6 +448,15 @@ export const SupplierDetailScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+
+      <WhatsAppStatementModal
+        visible={showStatementModal}
+        onClose={() => setShowStatementModal(false)}
+        partyName={supp.company_name || supp.name || initialName || 'Supplier'}
+        partyType="supplier"
+        phone={supp.phone || ''}
+        initialMessage={statementMessage}
+      />
     </View>
   );
 };

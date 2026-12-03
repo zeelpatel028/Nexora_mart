@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 from .models import GroceryExpense, GroceryPayment
 from .schemas import GroceryExpenseCreate, GroceryPaymentCreate
-from ....utils.id_generator import generate_next_id
+from app.common.id_generator import generate_next_id
 
 
 class GroceryFinanceService:

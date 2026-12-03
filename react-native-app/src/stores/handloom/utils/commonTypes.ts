@@ -7,7 +7,7 @@ export type StoreTypeCode =
   | 'grocery'
   | 'clothing'
   | 'medical'
-  | 'electronics'
+  | 'bookstore'
   | 'plastic'
   | 'handloom'
   | 'furniture'

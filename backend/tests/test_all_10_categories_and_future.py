@@ -8,20 +8,35 @@ from app.database.connection import SessionLocal
 from app.models.user import User
 from app.models.store import Store
 from app.models.category import Category, CategoryField
-from app.routes.store_routes import get_my_store, update_my_store
-from app.routes.category_routes import get_categories, get_category_fields, create_category, add_field_to_category
-from app.routes.product_routes import list_products, create_product, update_product, delete_product, get_product
-from app.routes.inventory_routes import get_inventory
-from app.routes.sale_routes import create_sale
-from app.routes.purchase_routes import create_purchase
-from app.routes.partner_routes import create_supplier, create_customer
-from app.routes.report_routes import get_dashboard_summary, get_category_performance, get_inventory_valuation
-from app.schemas.store_schema import StoreUpdate
-from app.schemas.category_schema import CategoryCreate, CategoryFieldCreate
-from app.schemas.product_schema import ProductCreate, ProductUpdate
-from app.schemas.partner_schema import CustomerCreate, SupplierCreate
-from app.schemas.purchase_schema import PurchaseCreate, PurchaseItemCreate
-from app.schemas.sale_schema import SaleCreate, SaleItemCreate
+from app.stores._platform.store_routes import get_my_store, update_my_store
+from app.stores._legacy.routes.category_routes import (
+    get_categories,
+    get_category_fields,
+    create_category,
+    add_field_to_category,
+)
+from app.stores._legacy.routes.product_routes import (
+    list_products,
+    create_product,
+    update_product,
+    delete_product,
+    get_product,
+)
+from app.stores._legacy.routes.inventory_routes import get_inventory
+from app.stores._legacy.routes.sale_routes import create_sale
+from app.stores._legacy.routes.purchase_routes import create_purchase
+from app.stores._legacy.routes.partner_routes import create_supplier, create_customer
+from app.stores._legacy.routes.report_routes import (
+    get_dashboard_summary,
+    get_category_performance,
+    get_inventory_valuation,
+)
+from app.stores._platform.store_schema import StoreUpdate
+from app.stores._legacy.schemas.category_schema import CategoryCreate, CategoryFieldCreate
+from app.stores._legacy.schemas.product_schema import ProductCreate, ProductUpdate
+from app.stores._legacy.schemas.partner_schema import CustomerCreate, SupplierCreate
+from app.stores._legacy.schemas.purchase_schema import PurchaseCreate, PurchaseItemCreate
+from app.stores._legacy.schemas.sale_schema import SaleCreate, SaleItemCreate
 
 def run_comprehensive_10_category_tests():
     db = SessionLocal()

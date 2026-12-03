@@ -190,7 +190,7 @@ export const MoreMenuScreen: React.FC = () => {
           icon: 'user',
           color: '#F57C00',
           tintBg: isDark ? '#3D240E' : '#FFF3E0',
-          target: { type: 'stack', screen: 'Profile' },
+          target: { type: 'stack', screen: 'StoreInfo' },
         },
         {
           id: 'account_details',

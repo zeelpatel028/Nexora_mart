@@ -220,3 +220,4 @@ export const FurnitureEditProductScreen: React.FC = () => {
   );
 };
 
+export default FurnitureEditProductScreen;

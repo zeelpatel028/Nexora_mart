@@ -15,6 +15,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../../navigation/types';
 import { useTheme } from '../../hooks/useTheme';
 import { useSettings } from '../../../../navigation/context/SettingsContext';
+import { useToast } from '../../../../components/common/ToastProvider';
 import customerApi from '../../services/customerApi';
 import AppHeader from '../../components/layout/AppHeader';
 import AppCard from '../../components/common/AppCard';
@@ -32,6 +33,7 @@ export const KhataScreen: React.FC = () => {
   const isTabScreen = route.name === 'CustomerTab';
   const { colors, brandColors, isDark } = useTheme();
   const { currency, currencySymbol } = useSettings();
+  const { showToast } = useToast();
 
   const [customers, setCustomers] = useState<any[]>([]);
   const [metrics, setMetrics] = useState<{
@@ -100,7 +102,7 @@ export const KhataScreen: React.FC = () => {
 
   const handleAddCustomer = async () => {
     if (!name.trim()) {
-      Alert.alert('Required', 'Please enter customer name.');
+      showToast('Please enter customer name.', 'error');
       return;
     }
     setSubmitting(true);
@@ -117,10 +119,10 @@ export const KhataScreen: React.FC = () => {
       setPhone('');
       setAddress('');
       setCreditLimit('');
-      Alert.alert('Success', 'Khata Customer added successfully.');
+      showToast('Customer added successfully.', 'success');
       loadData();
     } catch (err: any) {
-      Alert.alert('Error', err.response?.data?.detail || err.message || 'Failed to add customer.');
+      showToast(err.response?.data?.detail || err.message || 'Failed to add customer.', 'error');
     } finally {
       setSubmitting(false);
     }

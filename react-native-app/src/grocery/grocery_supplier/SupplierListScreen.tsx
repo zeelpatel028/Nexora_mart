@@ -16,6 +16,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { useTheme } from '../grocery_components/hooks/useTheme';
 import { useSettings } from '../../navigation/context/SettingsContext';
+import { useToast } from '../../components/common/ToastProvider';
 import supplierApi from '../grocery_components/services/supplierApi';
 import AppHeader from '../grocery_components/components/layout/AppHeader';
 import AppCard from '../grocery_components/components/common/AppCard';
@@ -32,6 +33,7 @@ export const SupplierListScreen: React.FC = () => {
   const route = useRoute<any>();
   const { colors, brandColors, isDark } = useTheme();
   const { currency, currencySymbol } = useSettings();
+  const { showToast } = useToast();
 
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [metrics, setMetrics] = useState<{
@@ -114,11 +116,11 @@ export const SupplierListScreen: React.FC = () => {
 
   const handleAddSupplier = async () => {
     if (!name.trim() && !companyName.trim()) {
-      Alert.alert('Required', 'Please enter store/company name or seller name.');
+      showToast('Please enter store/company name or seller name.', 'error');
       return;
     }
     if (!phone.trim()) {
-      Alert.alert('Required', 'Please enter supplier phone number.');
+      showToast('Please enter supplier phone number.', 'error');
       return;
     }
     setSubmitting(true);
@@ -151,10 +153,10 @@ export const SupplierListScreen: React.FC = () => {
       setAccountNumber('');
       setIfsc('');
       setUpiId('');
-      Alert.alert('Success', 'Supplier registered successfully.');
+      showToast('Supplier registered successfully.', 'success');
       loadData();
     } catch (err: any) {
-      Alert.alert('Error', err.response?.data?.detail || err.message || 'Failed to add supplier.');
+      showToast(err.response?.data?.detail || err.message || 'Failed to add supplier.', 'error');
     } finally {
       setSubmitting(false);
     }

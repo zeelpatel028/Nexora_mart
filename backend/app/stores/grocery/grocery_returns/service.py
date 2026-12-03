@@ -6,7 +6,7 @@ from .schemas import GroceryReturnCreate
 from ..grocery_billing.models import GroceryBill
 from ..grocery_product.models import GroceryProduct, GroceryStockMovement
 from ..grocery_finance.models import GroceryPayment
-from ....utils.id_generator import generate_next_id
+from app.common.id_generator import generate_next_id
 
 
 class GroceryReturnService:

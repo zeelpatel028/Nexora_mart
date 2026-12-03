@@ -1,0 +1,1 @@
+export { BookstoreSpecificationsSection } from './BookstoreSpecificationsSection';

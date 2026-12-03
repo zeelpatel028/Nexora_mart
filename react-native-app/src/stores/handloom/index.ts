@@ -61,10 +61,14 @@ export function getScreen(name: string): React.ComponentType<any> {
       return require('./screens/expenses/FinanceScreen').default;
     case 'Profile':
       return require('./screens/account/ProfileScreen').default;
+    case 'StoreInfo':
+      return require('../../components/account/StoreInfoScreen').default;
     case 'AccountDetail':
       return require('./screens/account/AccountDetailScreen').default;
     case 'Settings':
       return require('./screens/settings/SettingsScreen').default;
+    case 'InvoiceTemplate':
+      return require('../../components/settings/InvoiceTemplateScreen').default;
     case 'PrivacyPolicy':
       return require('./screens/settings/PrivacyPolicyScreen').default;
     default:

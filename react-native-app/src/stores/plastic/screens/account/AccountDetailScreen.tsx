@@ -47,33 +47,29 @@ export const AccountDetailScreen: React.FC = () => {
     store?.store_type?.name || store?.category?.name || storeType.replace('_', ' ').toUpperCase()
   );
   const [storeDesc, setStoreDesc] = useState('');
-  const [storeCode, setStoreCode] = useState(store?.id ? `TM${store.id}` : 'TM01');
+  const [storeCode, setStoreCode] = useState('');
 
   // Owner Info
-  const [ownerName, setOwnerName] = useState(
-    [user?.first_name || (user as any)?.firstName, user?.surname].filter(Boolean).join(' ') ||
-      user?.name ||
-      'Owner'
-  );
-  const [ownerEmail, setOwnerEmail] = useState(user?.email || '');
-  const [ownerPhone, setOwnerPhone] = useState(user?.phone || '');
+  const [ownerName, setOwnerName] = useState('');
+  const [ownerEmail, setOwnerEmail] = useState('');
+  const [ownerPhone, setOwnerPhone] = useState('');
   const [altPhone, setAltPhone] = useState('');
 
   // Store Address
-  const [addressLine1, setAddressLine1] = useState(store?.address || '');
+  const [addressLine1, setAddressLine1] = useState('');
   const [landmark, setLandmark] = useState('');
-  const [city, setCity] = useState(store?.city || '');
+  const [city, setCity] = useState('');
   const [district, setDistrict] = useState('');
   const [stateName, setStateName] = useState('');
   const [pincode, setPincode] = useState('');
 
   // Business Info
-  const [gstin, setGstin] = useState(store?.tax_number || '');
+  const [gstin, setGstin] = useState('');
   const [panNumber, setPanNumber] = useState('');
-  const [businessEmail, setBusinessEmail] = useState(store?.email || user?.email || '');
-  const [businessPhone, setBusinessPhone] = useState(store?.phone || user?.phone || '');
-  const [openingTime, setOpeningTime] = useState('09:00 AM');
-  const [closingTime, setClosingTime] = useState('10:00 PM');
+  const [businessEmail, setBusinessEmail] = useState('');
+  const [businessPhone, setBusinessPhone] = useState('');
+  const [openingTime, setOpeningTime] = useState('');
+  const [closingTime, setClosingTime] = useState('');
 
   // Document Prefixes
   const [pfxInvoice, setPfxInvoice] = useState('TM_INV_');
@@ -85,19 +81,12 @@ export const AccountDetailScreen: React.FC = () => {
   useEffect(() => {
     const loadDetails = async () => {
       try {
-        const cached = await storage.getItem('nmart_account_details');
-        if (cached) {
-          try {
-            populateFields(JSON.parse(cached));
-          } catch {}
-        }
         const [data, pfxData] = await Promise.all([
           storeService.getStoreAccountDetails().catch(() => null),
           storePrefixApi.getPrefixes().catch(() => null),
         ]);
         if (data) {
           populateFields(data);
-          await storage.setItem('nmart_account_details', JSON.stringify(data));
         }
         if (pfxData) {
           if (pfxData.invoice_prefix) setPfxInvoice(pfxData.invoice_prefix);

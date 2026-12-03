@@ -28,6 +28,14 @@ export const settingsApi = {
   restoreBackup: async (payload: any) => {
     return apiClient.post('/grocery/backup/restore', payload);
   },
+
+  getInvoiceTemplate: async () => {
+    return apiClient.get('/settings/invoice-template');
+  },
+
+  updateInvoiceTemplate: async (payload: any) => {
+    return apiClient.put('/settings/invoice-template', payload);
+  },
 };
 
 export default settingsApi;

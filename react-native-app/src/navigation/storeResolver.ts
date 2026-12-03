@@ -3,12 +3,12 @@ import React from 'react';
 export type StoreTypeCode =
   | 'grocery'
   | 'clothing'
-  | 'medical'
-  | 'electronics'
+  | 'agro'
   | 'plastic'
   | 'handloom'
   | 'furniture'
-  | 'agro';
+  | 'bookstore'
+  | 'medical';
 
 export interface StoreEntryModule {
   storeType: StoreTypeCode;
@@ -18,18 +18,18 @@ export interface StoreEntryModule {
 const VALID_STORES: StoreTypeCode[] = [
   'grocery',
   'clothing',
-  'medical',
-  'electronics',
+  'agro',
   'plastic',
   'handloom',
   'furniture',
-  'agro',
+  'bookstore',
+  'medical',
 ];
 
 const storeCache = new Map<StoreTypeCode, StoreEntryModule>();
 
 /**
- * Normalizes any backend shop_category / store_type value into one of the 8 store folders.
+ * Normalizes any backend shop_category / store_type value into one of the 8 canonical store folders.
  */
 export function resolveCanonicalStoreType(raw?: string | null): StoreTypeCode {
   if (!raw || typeof raw !== 'string') return 'grocery';
@@ -44,8 +44,8 @@ export function resolveCanonicalStoreType(raw?: string | null): StoreTypeCode {
   if (cleaned.includes('medic') || cleaned.includes('pharm') || cleaned.includes('chemist')) {
     return 'medical';
   }
-  if (cleaned.includes('elect') || cleaned.includes('mobile') || cleaned.includes('gadget')) {
-    return 'electronics';
+  if (cleaned.includes('book') || cleaned.includes('stationer') || cleaned.includes('publish')) {
+    return 'bookstore';
   }
   if (cleaned.includes('plast')) return 'plastic';
   if (cleaned.includes('handloom') || cleaned.includes('textile') || cleaned.includes('saree')) {
@@ -73,11 +73,8 @@ export function getStoreModule(storeType: StoreTypeCode): StoreEntryModule {
     case 'clothing':
       mod = require('../stores/clothing').default;
       break;
-    case 'medical':
-      mod = require('../stores/medical').default;
-      break;
-    case 'electronics':
-      mod = require('../stores/electronics').default;
+    case 'agro':
+      mod = require('../stores/agro').default;
       break;
     case 'plastic':
       mod = require('../stores/plastic').default;
@@ -88,12 +85,15 @@ export function getStoreModule(storeType: StoreTypeCode): StoreEntryModule {
     case 'furniture':
       mod = require('../stores/furniture').default;
       break;
-    case 'agro':
-      mod = require('../stores/agro').default;
+    case 'bookstore':
+      mod = require('../stores/bookstore').default;
+      break;
+    case 'medical':
+      mod = require('../stores/medical').default;
       break;
     case 'grocery':
     default:
-      mod = require('../grocery').default;
+      mod = require('../stores/grocery').default;
       break;
   }
 

@@ -126,3 +126,4 @@ export const PlasticAddProductScreen: React.FC = () => {
   );
 };
 
+export default PlasticAddProductScreen;

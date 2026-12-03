@@ -3,7 +3,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, text, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import declarative_base, sessionmaker
-from ..core.config import settings
+from app.common.config import settings
 
 logger = logging.getLogger("nmart.database")
 

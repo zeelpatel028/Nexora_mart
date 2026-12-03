@@ -2,8 +2,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from ....dependencies.database import get_db
-from ....dependencies.store_access import get_current_store
+from app.database.session import get_db
+from app.auth.dependencies import get_current_store
 from ....models.store import Store
 from .schemas import (
     GroceryProductCreate,

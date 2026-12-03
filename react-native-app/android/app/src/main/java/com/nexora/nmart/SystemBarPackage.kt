@@ -7,7 +7,7 @@ import com.facebook.react.uimanager.ViewManager
 
 class SystemBarPackage : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
-        return listOf(SystemBarModule(reactContext))
+        return listOf(SystemBarModule(reactContext), PdfShareModule(reactContext))
     }
 
     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> {

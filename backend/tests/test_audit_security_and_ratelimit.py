@@ -15,13 +15,17 @@ from app.models.store import Store
 from app.models.store_type import StoreType
 from app.models.product import Product, ProductInventory
 from app.models.inventory import ProductStock, StockAdjustment
-from app.schemas.auth_schema import UserRegisterRequest, UserLoginRequest, RefreshTokenRequest
-from app.schemas.sale_schema import SaleCreate, SaleItemCreate
-from app.services.auth_service import AuthService
-from app.services.rate_limiter_service import RateLimiterService
-from app.services.sale_service import SaleService
-from app.services.return_service import ReturnService
-from app.routes.auth_routes import login as route_login
+from app.auth.schemas import (
+    UserRegisterRequest,
+    UserLoginRequest,
+    RefreshTokenRequest,
+)
+from app.stores._legacy.schemas.sale_schema import SaleCreate, SaleItemCreate
+from app.auth.service import AuthService
+from app.common.rate_limiter import RateLimiterService
+from app.stores._legacy.services.sale_service import SaleService
+from app.stores._legacy.services.return_service import ReturnService
+from app.auth.router import login as route_login
 
 class MockClient:
     host = "127.0.0.1"

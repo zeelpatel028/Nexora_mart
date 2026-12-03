@@ -8,8 +8,8 @@ from .schemas import GroceryCustomerCreate, GroceryCustomerUpdate, CustomerPayme
 from .cache import get_cached_customers, set_cached_customers, invalidate_customers_cache
 from ..grocery_billing.models import GroceryBill, GroceryInvoice
 from ..grocery_finance.models import GroceryPayment
-from ....utils.id_generator import generate_next_id
-from ....utils.pdf import generate_khata_statement_pdf
+from app.common.id_generator import generate_next_id
+from app.common.pdf import generate_khata_statement_pdf
 
 
 class GroceryKhataCustomerService:

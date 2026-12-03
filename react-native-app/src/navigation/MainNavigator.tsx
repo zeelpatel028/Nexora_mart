@@ -30,7 +30,9 @@ const STACK_ROUTES: (keyof RootStackParamList)[] = [
   'InventoryValuation',
   'Finance',
   'Profile',
+  'StoreInfo',
   'Settings',
+  'InvoiceTemplate',
   'AccountDetail',
   'PrivacyPolicy',
 ];

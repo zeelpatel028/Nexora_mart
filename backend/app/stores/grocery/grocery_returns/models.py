@@ -2,7 +2,7 @@
 import datetime
 from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey, Index
 from sqlalchemy.orm import relationship
-from ....config.database import Base
+from app.database.connection import Base
 
 
 class GroceryReturn(Base):

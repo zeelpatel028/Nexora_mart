@@ -50,7 +50,7 @@ const DEFAULT_STORE_TYPES: StoreType[] = [
   { id: 1, code: 'grocery', name: 'Grocery Store', description: 'Daily essentials, packaged food items, groceries, and staples.', is_active: true },
   { id: 2, code: 'clothing', name: 'Clothing Store', description: "Men's, women's, and kids' apparel, textiles, and fashion garments.", is_active: true },
   { id: 3, code: 'medical', name: 'Medical / Pharmacy Store', description: 'Pharmaceuticals, medicines, surgical supplies, and healthcare goods.', is_active: true },
-  { id: 4, code: 'mobile_electronics', name: 'Mobile & Electronics Store', description: 'Smartphones, consumer appliances, computing devices, audio, and gadgets.', is_active: true },
+  { id: 7, code: 'bookstore', name: 'Bookstore', description: 'Books, academic textbooks, novels, notebooks, and stationery goods.', is_active: true },
   { id: 5, code: 'plastic', name: 'Plastic Store', description: 'Plastic housewares, containers, storage boxes, kitchen utilities, and polymer goods.', is_active: true },
   { id: 6, code: 'handloom', name: 'Handloom Store', description: 'Handloom textiles, traditional fabrics, sarees, artisanal weaves, and home furnishings.', is_active: true },
   { id: 7, code: 'furniture', name: 'Furniture Store', description: 'Home and office furniture, wooden decor, tables, chairs, and furnishings.', is_active: true },

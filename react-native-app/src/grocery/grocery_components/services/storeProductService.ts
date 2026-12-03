@@ -86,7 +86,7 @@ export const groceryProductService = {
     ];
   },
 
-  async getProducts(params?: { search?: string; low_stock_only?: boolean; expiring_only?: boolean; page?: number; limit?: number }) {
+  async getProducts(params?: { search?: string; low_stock_only?: boolean; expiring_only?: boolean; in_stock_only?: boolean; page?: number; limit?: number }) {
     const res = await apiClient.get<{ items?: any[]; total?: number }>('/grocery/products', { params });
     const items = Array.isArray((res as any)?.items)
       ? (res as any).items.map(normalizeGroceryProduct)

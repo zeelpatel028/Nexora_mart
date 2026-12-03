@@ -210,3 +210,4 @@ export const HandloomEditProductScreen: React.FC = () => {
   );
 };
 
+export default HandloomEditProductScreen;

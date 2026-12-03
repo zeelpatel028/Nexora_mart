@@ -147,4 +147,67 @@ export const Endpoints = {
   HEALTH: '/health',
 };
 
+export function getStoreEndpoints(storeType: string = 'grocery') {
+  const st = String(storeType || 'grocery').trim().toLowerCase();
+  const base = `/v1/${st}`;
+  return {
+    HOME: {
+      OVERVIEW: `${base}/home/overview`,
+    },
+    CUSTOMER: {
+      PREVIEW_ID: `${base}/customer/preview-id`,
+      DASHBOARD: `${base}/customer/dashboard`,
+      LIST: `${base}/customer`,
+      CREATE: `${base}/customer`,
+      DETAIL: (id: string | number) => `${base}/customer/${id}`,
+      UPDATE: (id: string | number) => `${base}/customer/${id}`,
+      DELETE: (id: string | number) => `${base}/customer/${id}`,
+      PAYMENT: (id: string | number) => `${base}/customer/${id}/payment`,
+      STATEMENT_PDF: (id: string | number) => `${base}/customer/${id}/statement/pdf`,
+    },
+    SUPPLIER: {
+      PREVIEW_ID: `${base}/supplier/preview-id`,
+      DASHBOARD: `${base}/supplier/dashboard`,
+      LIST: `${base}/supplier`,
+      CREATE: `${base}/supplier`,
+      DETAIL: (id: string | number) => `${base}/supplier/${id}`,
+      UPDATE: (id: string | number) => `${base}/supplier/${id}`,
+      DELETE: (id: string | number) => `${base}/supplier/${id}`,
+      STATEMENT_PDF: (id: string | number) => `${base}/supplier/${id}/statement/pdf`,
+      ORDERS_LIST: `${base}/supplier/orders`,
+      ORDERS_CREATE: `${base}/supplier/orders`,
+      ORDER_RECEIVE: (id: string | number) => `${base}/supplier/orders/${id}/receive`,
+      ORDER_PAY: (id: string | number) => `${base}/supplier/orders/${id}/pay`,
+    },
+    PRODUCT: {
+      PREVIEW_ID: `${base}/product/preview-id`,
+      FORM_CONFIG: `${base}/product/form-config`,
+      LIST: `${base}/product`,
+      CREATE: `${base}/product`,
+      DETAIL: (id: string | number) => `${base}/product/${id}`,
+      UPDATE: (id: string | number) => `${base}/product/${id}`,
+      DELETE: (id: string | number) => `${base}/product/${id}`,
+      STOCK: (id: string | number) => `${base}/product/${id}/stock`,
+      BATCHES: (id: string | number) => `${base}/product/${id}/batches`,
+    },
+    BILL: {
+      MAKE_BILL: `${base}/bill/make-bill`,
+      LIST: `${base}/bill/invoices`,
+      DETAIL: (id: string | number) => `${base}/bill/invoices/${id}`,
+      PDF: (id: string | number) => `${base}/bill/invoices/${id}/pdf`,
+      DELETE: (id: string | number) => `${base}/bill/${id}`,
+    },
+    SETTING: {
+      GET: `${base}/setting`,
+      UPDATE: `${base}/setting`,
+      PREFIXES: `${base}/setting/prefixes`,
+    },
+    REPORT: {
+      SALES: `${base}/report/sales`,
+      INVENTORY_VALUATION: `${base}/report/inventory-valuation`,
+      SUMMARY: `${base}/report/summary`,
+    },
+  };
+}
+
 export default Endpoints;

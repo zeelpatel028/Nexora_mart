@@ -275,3 +275,4 @@ export const MedicalEditProductScreen: React.FC = () => {
   );
 };
 
+export default MedicalEditProductScreen;

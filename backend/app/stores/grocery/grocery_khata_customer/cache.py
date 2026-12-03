@@ -1,6 +1,6 @@
 import json
 from typing import Optional
-from ....config.redis import redis_client
+from app.common.redis_client import redis_client
 
 CACHE_TTL = 1800
 

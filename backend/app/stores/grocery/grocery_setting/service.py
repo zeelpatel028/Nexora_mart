@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from .models import GrocerySetting
 from .schemas import GrocerySettingUpdate
 from .cache import get_cached_setting, set_cached_setting, invalidate_setting_cache
-from ....models.store import Store
+from ....models.store import Store, StoreInvoicePreference
 
 
 class GrocerySettingService:
@@ -77,6 +77,12 @@ class GrocerySettingService:
                     setting.currency_symbol = "₹"
 
         setting.updated_at = datetime.datetime.now(datetime.timezone.utc)
+        if data.bill_template_id:
+            pref = db.query(StoreInvoicePreference).filter(StoreInvoicePreference.store_id == store_id).first()
+            if pref:
+                pref.template_id = data.bill_template_id
+            else:
+                db.add(StoreInvoicePreference(store_id=store_id, template_id=data.bill_template_id))
         db.commit()
         invalidate_setting_cache(store_id)
         return GrocerySettingService.get_or_create_settings(db, store_id)
