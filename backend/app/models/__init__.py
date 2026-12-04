@@ -74,6 +74,9 @@ from .finance import (
 )
 from .employee import (
     Employee,
+    EmployeePermission,
+    EmployeeSalary,
+    EmployeeLeave,
 )
 from .return_order import (
     Return,
@@ -267,6 +270,9 @@ __all__ = [
     "Payment",
     "Expense",
     "Employee",
+    "EmployeePermission",
+    "EmployeeSalary",
+    "EmployeeLeave",
     "Return",
     "ReturnItem",
     "Refund",

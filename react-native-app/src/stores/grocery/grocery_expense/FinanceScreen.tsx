@@ -12,6 +12,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useTheme } from '../grocery_components/hooks/useTheme';
+import { usePermission } from '../../../hooks/usePermission';
 import { financeService } from '../grocery_components/services';
 import { Expense, Payment } from '../../../api/types';
 import AppHeader from '../grocery_components/components/layout/AppHeader';
@@ -28,6 +29,7 @@ const PAYMENT_MODES = ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER'];
 
 export const FinanceScreen: React.FC = () => {
   const { colors, brandColors, isDark } = useTheme();
+  const { canAdd } = usePermission('expenses');
 
   const [activeTab, setActiveTab] = useState<'expenses' | 'payments'>('expenses');
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -211,14 +213,16 @@ export const FinanceScreen: React.FC = () => {
         title="Store Expenses"
         showBack
         rightAction={
-          <TouchableOpacity
-            onPress={() => setShowAddModal(true)}
-            style={[styles.addBtn, { backgroundColor: brandColors.primaryOrange }]}
-            activeOpacity={0.85}
-          >
-            <AppIcon name="plus" size={16} color="#FFFFFF" />
-            <Text style={styles.addBtnText}>Add</Text>
-          </TouchableOpacity>
+          canAdd ? (
+            <TouchableOpacity
+              onPress={() => setShowAddModal(true)}
+              style={[styles.addBtn, { backgroundColor: brandColors.primaryOrange }]}
+              activeOpacity={0.85}
+            >
+              <AppIcon name="plus" size={16} color="#FFFFFF" />
+              <Text style={styles.addBtnText}>Add</Text>
+            </TouchableOpacity>
+          ) : undefined
         }
       />
 

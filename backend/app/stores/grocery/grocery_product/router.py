@@ -31,14 +31,15 @@ def list_products(
     search: Optional[str] = None,
     low_stock_only: bool = False,
     expiring_only: bool = False,
+    in_stock_only: bool = False,
     page: int = Query(1, ge=1),
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(50, ge=1, le=500),
     db: Session = Depends(get_db),
     store: Store = Depends(get_current_store)
 ):
     """List grocery products with search, pagination, and stock alert indicators."""
     items, total = GroceryProductService.list_products(
-        db, store.id, search, low_stock_only, expiring_only, page, limit
+        db, store.id, search, low_stock_only, expiring_only, page, limit, in_stock_only=in_stock_only
     )
     return {
         "items": items,

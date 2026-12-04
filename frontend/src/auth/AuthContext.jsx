@@ -11,7 +11,13 @@ export const AuthProvider = ({ children }) => {
       return null;
     }
   });
-  const [isInitializing, setIsInitializing] = useState(true);
+  const [isInitializing, setIsInitializing] = useState(() => {
+    try {
+      return authService.isAuthenticated() && !authService.getCurrentUser();
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     let isMounted = true;

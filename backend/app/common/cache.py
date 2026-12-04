@@ -70,6 +70,7 @@ class CacheService:
         redis_client.delete(key)
         # Also add to revoked set for safety
         blacklist_key = f"tulsimart:token:blacklist:{thash}"
+        redis_client._memory_cache.delete(f"tulsimart:token:clean:{thash}")
         ttl = settings.REFRESH_TOKEN_EXPIRE_HOURS * 3600
         redis_client.set(blacklist_key, "revoked", expire=ttl)
         return True
@@ -81,16 +82,22 @@ class CacheService:
         """Blacklist a JWT access or refresh token in Redis"""
         thash = CacheService._token_hash(token)
         key = f"tulsimart:token:blacklist:{thash}"
+        redis_client._memory_cache.delete(f"tulsimart:token:clean:{thash}")
         ttl = expire_seconds or (settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
         return redis_client.set(key, "revoked", expire=ttl)
 
     @staticmethod
     def is_token_blacklisted(token: str) -> bool:
-        """Check if JWT token has been invalidated"""
+        """Check if JWT token has been invalidated (with short L1 negative cache)."""
         thash = CacheService._token_hash(token)
+        if redis_client._memory_cache.get(f"tulsimart:token:clean:{thash}") == "1":
+            return False
         key = f"tulsimart:token:blacklist:{thash}"
         val = redis_client.get(key)
-        return val == "revoked"
+        if val == "revoked":
+            return True
+        redis_client._memory_cache.set(f"tulsimart:token:clean:{thash}", "1", expire=15)
+        return False
 
     # --- User Cart Caching ---
 

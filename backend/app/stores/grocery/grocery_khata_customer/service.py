@@ -1,7 +1,7 @@
 import datetime
 from typing import Optional, List, Tuple, Dict, Any
 from sqlalchemy.orm import Session
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, case
 from fastapi import HTTPException, status
 from .models import GroceryCustomer
 from .schemas import GroceryCustomerCreate, GroceryCustomerUpdate, CustomerPaymentPayload
@@ -67,41 +67,36 @@ class GroceryKhataCustomerService:
                 )
             )
 
-        total = query.count()
         offset = (max(page, 1) - 1) * limit
         customers = query.order_by(GroceryCustomer.id.desc()).offset(offset).limit(limit).all()
+        total = len(customers) if (page == 1 and len(customers) < limit) else query.count()
 
-        # Efficient single aggregate query across customer bills
+        # Single aggregate query across customer bills (total + unpaid in one pass)
         cust_ids = [c.id for c in customers]
         aggregates: Dict[int, Dict[str, Any]] = {}
         if cust_ids:
-            all_bills_agg = db.query(
+            bills_agg = db.query(
                 GroceryBill.customer_id,
                 func.count(GroceryBill.id).label("total_bills"),
-                func.sum(GroceryBill.grand_total).label("total_amt")
+                func.coalesce(func.sum(GroceryBill.grand_total), 0.0).label("total_amt"),
+                func.coalesce(func.sum(case((GroceryBill.payment_status == "unpaid", 1), else_=0)), 0).label("pending_bills"),
+                func.coalesce(
+                    func.sum(case((GroceryBill.payment_status == "unpaid", GroceryBill.grand_total - GroceryBill.paid_amount), else_=0.0)),
+                    0.0,
+                ).label("pending_amt"),
             ).filter(
                 GroceryBill.store_id == store_id,
                 GroceryBill.customer_id.in_(cust_ids),
                 GroceryBill.is_deleted == False
             ).group_by(GroceryBill.customer_id).all()
 
-            unpaid_bills_agg = db.query(
-                GroceryBill.customer_id,
-                func.count(GroceryBill.id).label("pending_bills"),
-                func.sum(GroceryBill.grand_total).label("pending_amt")
-            ).filter(
-                GroceryBill.store_id == store_id,
-                GroceryBill.customer_id.in_(cust_ids),
-                GroceryBill.payment_status == "unpaid",
-                GroceryBill.is_deleted == False
-            ).group_by(GroceryBill.customer_id).all()
-
-            for cid, count, amt in all_bills_agg:
-                aggregates[cid] = {"total_bills": count, "total_amt": float(amt or 0.0), "pending_bills": 0, "pending_amt": 0.0}
-            for cid, count, amt in unpaid_bills_agg:
-                if cid in aggregates:
-                    aggregates[cid]["pending_bills"] = count
-                    aggregates[cid]["pending_amt"] = float(amt or 0.0)
+            for cid, tb, ta, pb, pa in bills_agg:
+                aggregates[cid] = {
+                    "total_bills": int(tb or 0),
+                    "total_amt": round(float(ta or 0.0), 2),
+                    "pending_bills": int(pb or 0),
+                    "pending_amt": round(max(0.0, float(pa or 0.0)), 2),
+                }
 
         results = []
         for c in customers:

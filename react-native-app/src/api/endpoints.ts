@@ -144,6 +144,30 @@ export const Endpoints = {
     REMOVE: (id: string | number) => `/wishlist/${id}`,
   },
 
+  EMPLOYEES: {
+    LIST: '/employees/',
+    CREATE: '/employees/',
+    DETAIL: (id: number) => `/employees/${id}`,
+    UPDATE: (id: number) => `/employees/${id}`,
+    STATUS: (id: number) => `/employees/${id}/status`,
+    DELETE: (id: number) => `/employees/${id}`,
+    CREDENTIALS: (id: number) => `/employees/${id}/credentials`,
+    PERMISSIONS: (id: number) => `/employees/${id}/permissions`,
+    SALARIES_ALL: '/employees/salaries/all',
+    EMPLOYEE_SALARIES: (id: number) => `/employees/${id}/salaries`,
+    SALARY_PAY: (salaryId: number) => `/employees/salaries/${salaryId}/pay`,
+    LEAVES_ALL: '/employees/leaves/all',
+    EMPLOYEE_LEAVES: (id: number) => `/employees/${id}/leaves`,
+    LEAVE_REVIEW: (leaveId: number) => `/employees/leaves/${leaveId}`,
+  },
+
+  EMPLOYEE_PORTAL: {
+    DASHBOARD: '/employee-portal/dashboard',
+    SALARIES: '/employee-portal/salaries',
+    LEAVES: '/employee-portal/leaves',
+    REQUEST_LEAVE: '/employee-portal/leaves',
+  },
+
   HEALTH: '/health',
 };
 

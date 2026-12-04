@@ -1,7 +1,7 @@
 """Authentication, JWT Bearer, and Store Ownership Dependencies."""
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.database.connection import get_db
 from app.common.security import decode_access_token
 from app.common.cache import CacheService
@@ -81,23 +81,66 @@ def get_current_user(
     return user
 
 
-from typing import Optional, List
+from typing import Dict, Optional, List
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
+from app.common.redis_client import redis_client
+from app.common.permissions import (
+    PERMISSION_MODULES,
+    empty_permissions_map,
+    full_permissions_map,
+    require_store_type,
+)
 from ..database.connection import get_db
 from ..models.user import User
-from ..models.store import Store
+from ..models.store import Store, ShopCategory
+from ..models.store_type import StoreType
 from ..models.store_user import StoreUser
+from ..models.employee import Employee, EmployeePermission
+
+
+def load_employee_permissions_map(db: Session, employee_id: int) -> Dict[str, Dict[str, bool]]:
+    """Fetch normalized module->action permissions dict for an employee."""
+    perms = empty_permissions_map()
+    rows = (
+        db.query(EmployeePermission)
+        .filter(EmployeePermission.employee_id == employee_id)
+        .all()
+    )
+    for r in rows:
+        mod = (r.module or "").strip().lower()
+        if mod in perms:
+            perms[mod] = {
+                "view": bool(r.can_view),
+                "add": bool(r.can_add),
+                "update": bool(r.can_update),
+                "delete": bool(r.can_delete),
+            }
+    return perms
 
 
 class StoreContext:
-    def __init__(self, store: Store, user: Optional[User] = None, role: str = "OWNER"):
+    def __init__(
+        self,
+        store: Store,
+        user: Optional[User] = None,
+        role: str = "OWNER",
+        employee_id: Optional[int] = None,
+        permissions: Optional[Dict[str, Dict[str, bool]]] = None,
+    ):
         self.store = store
         self.store_id = store.id
         self.user = user
         self.user_id = user.id if user else getattr(store, "user_id", None)
         self.role = role.upper() if role else "OWNER"
+        self.employee_id = employee_id
+        self.is_owner = self.role == "OWNER"
+        self.permissions: Dict[str, Dict[str, bool]] = (
+            full_permissions_map()
+            if self.is_owner
+            else (permissions if permissions is not None else empty_permissions_map())
+        )
 
     @property
     def store_type_code(self) -> str:
@@ -109,28 +152,50 @@ class StoreContext:
             return self.store.store_type.lower()
         return "grocery"
 
+    def has_permission(self, module: str, action: str = "view") -> bool:
+        if self.is_owner:
+            return True
+        mod_perms = self.permissions.get(str(module).strip().lower())
+        if not mod_perms:
+            return False
+        act = str(action).strip().lower()
+        return bool(mod_perms.get(act, False))
+
+    def require_module_permission(self, module: str, action: str = "view") -> None:
+        if not self.has_permission(module, action):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Permission denied: '{module}.{action}' access is not enabled for your account.",
+            )
+
     @property
     def can_manage_products(self) -> bool:
-        return self.role in ("OWNER", "ADMIN", "MANAGER")
+        if self.is_owner:
+            return True
+        return self.has_permission("products", "add") or self.has_permission("products", "update")
 
     @property
     def can_delete_products(self) -> bool:
-        return self.role in ("OWNER", "ADMIN")
+        if self.is_owner:
+            return True
+        return self.has_permission("products", "delete")
 
     @property
     def can_manage_pricing(self) -> bool:
-        return self.role in ("OWNER", "ADMIN", "MANAGER")
+        if self.is_owner:
+            return True
+        return self.has_permission("products", "update")
 
     def require_permission(self, action: str):
         if action in ("create_product", "edit_product", "manage_pricing") and not self.can_manage_products:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Role '{self.role}' does not have permission to {action.replace('_', ' ')}."
+                detail=f"Role '{self.role}' does not have permission to {action.replace('_', ' ')}.",
             )
         if action == "delete_product" and not self.can_delete_products:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Role '{self.role}' does not have permission to delete products."
+                detail=f"Role '{self.role}' does not have permission to delete products.",
             )
 
 
@@ -147,13 +212,15 @@ def get_current_store_context(
     3. Blocks deactivated employees with HTTP 403.
     4. Auto-provisions primary store if new owner registration.
     """
-    # 1. Check direct store ownership
-    owned_store = db.query(Store).filter(Store.user_id == current_user.id, Store.is_active == True).first()
+    # 1. Check direct store ownership (eager-load store_type_rel & shop_category to avoid extra roundtrips)
+    owned_store = (
+        db.query(Store)
+        .options(joinedload(Store.store_type_rel), joinedload(Store.shop_category))
+        .filter(Store.user_id == current_user.id, Store.is_active == True)
+        .first()
+    )
     if owned_store:
-        # Check if an explicit store_user record overrides role
-        su = db.query(StoreUser).filter(StoreUser.store_id == owned_store.id, StoreUser.user_id == current_user.id).first()
-        role = su.role if su else "OWNER"
-        return StoreContext(store=owned_store, user=current_user, role=role)
+        return StoreContext(store=owned_store, user=current_user, role="OWNER")
 
     # 2. Check store_users membership (e.g. employee / staff / manager)
     store_user = db.query(StoreUser).filter(StoreUser.user_id == current_user.id).first()
@@ -163,13 +230,40 @@ def get_current_store_context(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Your membership in this store has been deactivated. Access revoked."
             )
-        target_store = db.query(Store).filter(Store.id == store_user.store_id, Store.is_active == True).first()
+        emp = (
+            db.query(Employee)
+            .filter(
+                Employee.store_id == store_user.store_id,
+                Employee.user_id == current_user.id,
+                Employee.is_deleted == False,
+            )
+            .first()
+        )
+        if emp and not emp.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Your employee account has been deactivated. Please contact the store owner."
+            )
+        target_store = (
+            db.query(Store)
+            .options(joinedload(Store.store_type_rel), joinedload(Store.shop_category))
+            .filter(Store.id == store_user.store_id, Store.is_active == True)
+            .first()
+        )
         if not target_store:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Store not found or inactive."
             )
-        return StoreContext(store=target_store, user=current_user, role=store_user.role)
+        perms = load_employee_permissions_map(db, emp.id) if emp else empty_permissions_map()
+        resolved_role = "OWNER" if store_user.role.upper() == "OWNER" else "EMPLOYEE"
+        return StoreContext(
+            store=target_store,
+            user=current_user,
+            role=resolved_role,
+            employee_id=emp.id if emp else None,
+            permissions=full_permissions_map() if resolved_role == "OWNER" else perms,
+        )
 
     # 3. Auto-provision primary store if owner has none
     from app.stores._platform.store_service import StoreService
@@ -214,13 +308,93 @@ def require_store_role(allowed_roles: List[str]):
         return ctx
     return role_checker
 
-from ..common.permissions import require_store_type
-
 
 def get_current_store(
     ctx: StoreContext = Depends(get_current_store_context)
 ) -> Store:
     """Dependency that returns the verified Store model for the active user session."""
+    return ctx.store
+
+
+def _build_transient_store(data: dict) -> Store:
+    """Reconstruct an in-memory transient Store + type metadata from cached dict."""
+    store = Store(
+        id=data["id"],
+        user_id=data["user_id"],
+        shop_category_id=data.get("shop_category_id"),
+        store_type_id=data.get("store_type_id"),
+        name=data.get("name") or "TULSI MART",
+        code=data.get("code"),
+        store_code=data.get("store_code"),
+        store_type=data.get("store_type"),
+        store_category=data.get("store_category"),
+        currency=data.get("currency") or "INR",
+        currency_symbol=data.get("currency_symbol") or "₹",
+        phone=data.get("phone"),
+        address=data.get("address"),
+        gst_number=data.get("gst_number"),
+        is_active=data.get("is_active", True),
+    )
+    if data.get("store_type_rel_code"):
+        store.store_type_rel = StoreType(code=data["store_type_rel_code"])
+    if data.get("shop_category_code") or data.get("shop_category_name"):
+        store.shop_category = ShopCategory(
+            code=data.get("shop_category_code") or "",
+            name=data.get("shop_category_name") or "Retail Store",
+        )
+    return store
+
+
+def get_fast_store_context(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+) -> StoreContext:
+    """L1-cached StoreContext for high-frequency read & store-module endpoints."""
+    bind_key = id(db.get_bind()) if db.get_bind() is not None else 0
+    cache_key = f"tulsimart:store:fastctx:{bind_key}:{current_user.id}"
+    cached = redis_client.get_json(cache_key)
+    if cached and cached.get("id"):
+        return StoreContext(
+            store=_build_transient_store(cached),
+            user=current_user,
+            role=cached.get("role", "OWNER"),
+            employee_id=cached.get("employee_id"),
+            permissions=cached.get("permissions"),
+        )
+
+    ctx = get_current_store_context(db=db, current_user=current_user)
+    s = ctx.store
+    payload = {
+        "id": s.id,
+        "user_id": s.user_id,
+        "shop_category_id": s.shop_category_id,
+        "store_type_id": s.store_type_id,
+        "name": s.name,
+        "code": s.code,
+        "store_code": s.store_code,
+        "store_type": s.store_type,
+        "store_category": s.store_category,
+        "currency": s.currency,
+        "currency_symbol": s.currency_symbol,
+        "phone": s.phone,
+        "address": s.address,
+        "gst_number": s.gst_number,
+        "is_active": s.is_active,
+        "role": ctx.role,
+        "employee_id": ctx.employee_id,
+        "permissions": ctx.permissions,
+        "store_type_rel_code": s.store_type_rel.code if s.store_type_rel else None,
+        "shop_category_code": s.shop_category.code if s.shop_category else None,
+        "shop_category_name": s.shop_category.name if s.shop_category else None,
+    }
+    redis_client.set_json(cache_key, payload, expire=30)
+    return ctx
+
+
+def get_fast_store(
+    ctx: StoreContext = Depends(get_fast_store_context)
+) -> Store:
+    """L1-cached Store dependency for module routers & analytics."""
     return ctx.store
 
 
@@ -250,3 +424,37 @@ def verify_store_access(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="You do not have permission to access data for this store.",
     )
+
+
+def enforce_route_rbac(
+    request: Request,
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_scheme),
+    db: Session = Depends(get_db),
+) -> None:
+    """
+    Centralized RBAC enforcement dependency for all store, grocery, and legacy routers.
+    If request is authenticated as an employee, verifies module+action permission.
+    """
+    if not credentials or not credentials.credentials:
+        return None
+
+    from ..common.permissions import _resolve_route_permission
+
+    rule = _resolve_route_permission(request.method, request.url.path)
+    if rule is None:
+        return None
+
+    current_user = get_current_user(credentials=credentials, db=db)
+    ctx = get_fast_store_context(db=db, current_user=current_user)
+
+    if ctx.is_owner:
+        return None
+
+    mod, act = rule
+    if mod == "OWNER_ONLY":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access forbidden: This action is restricted to the store owner.",
+        )
+    ctx.require_module_permission(mod, act)
+    return None

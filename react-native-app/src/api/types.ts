@@ -6,6 +6,27 @@
 // ========================
 // AUTH & USER
 // ========================
+export type PermissionModule =
+  | 'dashboard'
+  | 'billing'
+  | 'products'
+  | 'customers'
+  | 'suppliers'
+  | 'reports'
+  | 'expenses'
+  | 'settings';
+
+export type PermissionAction = 'view' | 'add' | 'update' | 'delete';
+
+export interface ModulePermission {
+  view: boolean;
+  add: boolean;
+  update: boolean;
+  delete: boolean;
+}
+
+export type EmployeePermissionsMap = Record<PermissionModule, ModulePermission>;
+
 export interface User {
   id: number;
   email: string;
@@ -16,8 +37,15 @@ export interface User {
   phone?: string;
   store_type?: string;
   storeType?: string;
+  storeTypeCode?: string;
   is_active?: boolean;
   isActive?: boolean;
+  role?: 'owner' | 'employee' | string;
+  account_type?: 'owner' | 'employee' | string;
+  job_role?: string | null;
+  employee_id?: number | null;
+  employee_code?: string | null;
+  permissions?: EmployeePermissionsMap | null;
   created_at?: string;
 }
 
@@ -840,6 +868,117 @@ export interface SalesReturn {
   created_at: string;
   items: ReturnItem[];
 }
+
+// ========================
+// EMPLOYEE MANAGEMENT SYSTEM
+// ========================
+export interface Employee {
+  id: number;
+  store_id: number;
+  user_id?: number | null;
+  employee_code: string;
+  name: string;
+  email?: string | null;
+  login_email?: string | null;
+  phone: string;
+  address?: string | null;
+  role: string;
+  salary: number;
+  joining_date?: string | null;
+  notes?: string | null;
+  has_login: boolean;
+  last_credential_generated_at?: string | null;
+  is_active: boolean;
+  permissions: EmployeePermissionsMap;
+  current_month_salary_status?: 'paid' | 'unpaid' | string;
+  current_month_payment_date?: string | null;
+  pending_leaves_count?: number;
+  created_at?: string | null;
+  updated_at?: string | null;
+  salary_history?: EmployeeSalary[];
+  leave_history?: EmployeeLeave[];
+}
+
+export interface EmployeeSummary {
+  total_count: number;
+  active_count: number;
+  inactive_count: number;
+  monthly_payroll: number;
+  pending_leaves: number;
+  unpaid_salaries_month: number;
+  current_month: string;
+}
+
+export interface EmployeeSalary {
+  id: number;
+  employee_id: number;
+  store_id: number;
+  employee_name?: string | null;
+  employee_code?: string | null;
+  employee_role?: string | null;
+  salary_month: string;
+  base_salary: number;
+  bonus: number;
+  deductions: number;
+  net_salary: number;
+  status: 'paid' | 'unpaid' | string;
+  payment_date?: string | null;
+  payment_method?: string | null;
+  notes?: string | null;
+  created_at?: string | null;
+}
+
+export interface EmployeeLeave {
+  id: number;
+  employee_id: number;
+  store_id: number;
+  employee_name?: string | null;
+  employee_code?: string | null;
+  employee_role?: string | null;
+  leave_type: string;
+  start_date: string;
+  end_date: string;
+  days_count: number;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected' | string;
+  owner_remark?: string | null;
+  reviewed_at?: string | null;
+  created_at?: string | null;
+}
+
+export interface EmployeeCredentialsResponse {
+  employee_id: number;
+  employee_code: string;
+  login_email: string;
+  temporary_password: string;
+  has_login: boolean;
+}
+
+export interface EmployeePortalDashboard {
+  employee: Employee;
+  store: {
+    id: number;
+    name: string;
+    code?: string;
+    store_type?: string;
+    currency_symbol?: string;
+  };
+  permissions: EmployeePermissionsMap;
+  permitted_modules: PermissionModule[];
+  salary_summary: {
+    monthly_salary: number;
+    total_paid_received: number;
+    latest_record?: EmployeeSalary | null;
+  };
+  recent_salaries: EmployeeSalary[];
+  leave_summary: {
+    pending: number;
+    approved: number;
+    rejected: number;
+  };
+  recent_leaves: EmployeeLeave[];
+}
+
 
 
 

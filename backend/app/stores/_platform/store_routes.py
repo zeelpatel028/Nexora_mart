@@ -20,6 +20,7 @@ from app.stores._platform.store_schema import (
     StoreCreate,
 )
 from app.stores._platform.store_service import StoreService
+from app.common.redis_client import redis_client
 
 router = APIRouter(prefix="/stores", tags=["Stores"])
 
@@ -96,8 +97,15 @@ def get_my_store(
     current_user: User = Depends(get_current_user)
 ):
     """Get active store details for authenticated merchant"""
+    cache_key = f"tulsimart:store:my_store:{current_user.id}"
+    cached = redis_client.get_json(cache_key)
+    if cached is not None:
+        return cached
     store = StoreService.get_user_store(db, current_user)
-    return _format_store_response(store)
+    res = _format_store_response(store)
+    redis_client.set_json(cache_key, res, expire=60)
+    return res
+
 
 @router.patch("/current", response_model=StoreResponse)
 def update_current_store(
@@ -108,6 +116,8 @@ def update_current_store(
     """Update permitted fields for authenticated user's current store"""
     store = StoreService.get_user_store(db, current_user)
     updated = StoreService.update_store(db, store.id, request, current_user)
+    redis_client.delete(f"tulsimart:store:my_store:{current_user.id}", f"tulsimart:auth:me:{current_user.id}")
+    redis_client.delete_pattern(f"tulsimart:store:fastctx:*:{current_user.id}")
     return _format_store_response(updated)
 
 @router.post("", response_model=StoreResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
@@ -269,6 +279,8 @@ def update_my_store(
 
     db.commit()
     db.refresh(store)
+    redis_client.delete(f"tulsimart:store:my_store:{current_user.id}", f"tulsimart:auth:me:{current_user.id}")
+    redis_client.delete_pattern(f"tulsimart:store:fastctx:*:{current_user.id}")
     return _format_store_response(store)
 
 def _safe_rel(obj, attr: str, default=None):

@@ -16,6 +16,7 @@ import { useFocusEffect } from '../grocery_components/hooks/useFocusEffect';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/types';
 import { useTheme } from '../grocery_components/hooks/useTheme';
+import { usePermission } from '../../../hooks/usePermission';
 import { useSettings } from '../../../navigation/context/SettingsContext';
 import { useToast } from '../../../components/common/ToastProvider';
 import supplierApi from '../grocery_components/services/supplierApi';
@@ -33,6 +34,7 @@ export const SupplierListScreen: React.FC = () => {
   const navigation = useNavigation<SupplierNavProp>();
   const route = useRoute<any>();
   const { colors, brandColors, isDark } = useTheme();
+  const { canAdd } = usePermission('suppliers');
   const { currency, currencySymbol } = useSettings();
   const { showToast } = useToast();
 
@@ -239,13 +241,15 @@ export const SupplierListScreen: React.FC = () => {
         title="Suppliers & Vendors"
         showBack
         rightAction={
-          <TouchableOpacity
-            onPress={() => setShowAddModal(true)}
-            style={[styles.headerAddBtn, { backgroundColor: brandColors.primaryOrange }]}
-          >
-            <AppIcon name="Plus" size={18} color="#FFFFFF" />
-            <Text style={styles.headerAddBtnText}>Add</Text>
-          </TouchableOpacity>
+          canAdd ? (
+            <TouchableOpacity
+              onPress={() => setShowAddModal(true)}
+              style={[styles.headerAddBtn, { backgroundColor: brandColors.primaryOrange }]}
+            >
+              <AppIcon name="Plus" size={18} color="#FFFFFF" />
+              <Text style={styles.headerAddBtnText}>Add</Text>
+            </TouchableOpacity>
+          ) : undefined
         }
       />
 

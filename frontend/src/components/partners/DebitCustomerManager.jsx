@@ -1,11 +1,16 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { partnerService } from '../../services';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useAuth } from '../../hooks/useAuth';
+import { getStoreModule } from '../../stores/storeResolver';
 import { Button } from '../common/Button';
 import { EmptyState, CustomerListSkeleton } from '../common';
 
-export const DebitCustomerManager = () => {
-  const [customers, setCustomers] = useState([]);
+export const DebitCustomerManager = ({ storeKey }) => {
+  const { storeType } = useAuth();
+  const storeApi = useMemo(() => getStoreModule(storeKey || storeType || 'grocery').storeApi, [storeKey, storeType]);
+  const [allCustomers, setAllCustomers] = useState([]);
+  const [totalCustomers, setTotalCustomers] = useState(0);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -26,40 +31,51 @@ export const DebitCustomerManager = () => {
   const [newCreditLimit, setNewCreditLimit] = useState('');
   const [addingCustomer, setAddingCustomer] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const loadData = useCallback(async (searchQuery = '') => {
     try {
-      // Fetch both debit customers and all customers
-      const [debitList, allCusts] = await Promise.all([
-        partnerService.getDebitCustomers(search.trim()).catch(() => []),
-        partnerService.getCustomers(search.trim()).catch(() => [])
-      ]);
-
-      // Combine customers, marking those with balance
-      const map = new Map();
-      (allCusts || []).forEach((c) => map.set(c.id, { ...c, balance: Number(c.balance || 0) }));
-      (debitList || []).forEach((d) => {
-        const custId = d.customer_id || d.id;
-        const existing = map.get(custId) || {};
-        map.set(custId, {
-          ...existing,
-          ...d,
-          id: custId,
-          balance: Number(d.outstanding_balance || d.balance || existing.balance || 0)
-        });
-      });
-
-      setCustomers(Array.from(map.values()));
+      const params = { limit: 200 };
+      if (searchQuery) params.search = searchQuery;
+      const res = await storeApi.customer.list(params);
+      const rawItems = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
+      const normalized = rawItems.map((c) => ({
+        ...c,
+        balance: Number(c.pending_bill_amount ?? c.balance ?? c.outstanding_balance ?? c.total_due ?? 0),
+      }));
+      setAllCustomers(normalized);
+      setTotalCustomers(Number(res?.total ?? normalized.length));
     } catch (err) {
       setErrorMsg('Failed to load debit customers');
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [storeApi]);
 
   useEffect(() => {
-    loadData();
+    loadData('');
   }, [loadData]);
+
+  useEffect(() => {
+    if (totalCustomers > 200) {
+      loadData(debouncedSearch);
+    }
+  }, [debouncedSearch, totalCustomers, loadData]);
+
+  const customers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q || totalCustomers > 200) return allCustomers;
+    return allCustomers.filter(
+      (c) =>
+        (c.name && c.name.toLowerCase().includes(q)) ||
+        (c.phone && c.phone.toLowerCase().includes(q)) ||
+        (c.address && c.address.toLowerCase().includes(q)) ||
+        (c.customer_code && c.customer_code.toLowerCase().includes(q))
+    );
+  }, [allCustomers, search, totalCustomers]);
 
   const totalOutstanding = customers.reduce((sum, c) => sum + Math.max(0, Number(c.balance || 0)), 0);
   const customersWithDebt = customers.filter((c) => Number(c.balance || 0) > 0);
@@ -73,7 +89,7 @@ export const DebitCustomerManager = () => {
     setRecordingPayment(true);
     setErrorMsg('');
     try {
-      await partnerService.recordDebitPayment(paymentModalCustomer.id, {
+      await storeApi.customer.recordPayment(paymentModalCustomer.id, {
         amount: Number(paymentAmount),
         payment_method: paymentMethod,
         notes: paymentNotes.trim() || undefined
@@ -82,7 +98,7 @@ export const DebitCustomerManager = () => {
       setPaymentModalCustomer(null);
       setPaymentAmount('');
       setPaymentNotes('');
-      await loadData();
+      await loadData(totalCustomers > 200 ? debouncedSearch : '');
     } catch (err) {
       setErrorMsg(err.message || 'Failed to record payment');
     } finally {
@@ -99,7 +115,7 @@ export const DebitCustomerManager = () => {
     setAddingCustomer(true);
     setErrorMsg('');
     try {
-      await partnerService.createCustomer({
+      await storeApi.customer.create({
         name: newName.trim(),
         phone: newPhone.trim() || undefined,
         email: newEmail.trim() || undefined,
@@ -113,7 +129,7 @@ export const DebitCustomerManager = () => {
       setNewEmail('');
       setNewAddress('');
       setNewCreditLimit('');
-      await loadData();
+      await loadData(totalCustomers > 200 ? debouncedSearch : '');
     } catch (err) {
       setErrorMsg(err.message || 'Failed to add customer');
     } finally {

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, get_fast_store_context
 from app.models.user import User
 from app.stores._legacy.schemas.report_schema import (
     DashboardSummaryResponse,
@@ -24,8 +24,8 @@ def get_dashboard_summary(
     Returns store overview, sales metrics, inventory counts, profit estimates.
     Isolates data to the current authenticated merchant's store.
     """
-    store = StoreService.get_user_store(db, current_user)
-    return ReportService.get_dashboard_summary(db, store)
+    ctx = get_fast_store_context(db=db, current_user=current_user)
+    return ReportService.get_dashboard_summary(db, ctx.store)
 
 @router.get("/sales-analytics", response_model=SalesAnalyticsResponse)
 def get_sales_analytics(
@@ -36,8 +36,8 @@ def get_sales_analytics(
     """
     Returns daily sales trends and totals for the specified period.
     """
-    store = StoreService.get_user_store(db, current_user)
-    return ReportService.get_sales_analytics(db, store, days=days)
+    ctx = get_fast_store_context(db=db, current_user=current_user)
+    return ReportService.get_sales_analytics(db, ctx.store, days=days)
 
 @router.get("/category-performance", response_model=CategoryPerformanceResponse)
 def get_category_performance(
@@ -47,8 +47,8 @@ def get_category_performance(
     """
     Returns sales volume and revenue broken down by product categories.
     """
-    store = StoreService.get_user_store(db, current_user)
-    return ReportService.get_category_performance(db, store)
+    ctx = get_fast_store_context(db=db, current_user=current_user)
+    return ReportService.get_category_performance(db, ctx.store)
 
 @router.get("/inventory-valuation", response_model=InventoryValuationResponse)
 def get_inventory_valuation(
@@ -58,8 +58,8 @@ def get_inventory_valuation(
     """
     Returns total inventory cost, retail valuation, and potential profit margins.
     """
-    store = StoreService.get_user_store(db, current_user)
-    return ReportService.get_inventory_valuation(db, store)
+    ctx = get_fast_store_context(db=db, current_user=current_user)
+    return ReportService.get_inventory_valuation(db, ctx.store)
 
 @router.get("/analytics-overview", response_model=AnalyticsOverviewResponse)
 def get_analytics_overview(
@@ -71,7 +71,7 @@ def get_analytics_overview(
     KPI stat cards, weekly combo chart metrics, category sales distribution,
     recent activities, and low stock inventory alerts.
     """
-    store = StoreService.get_user_store(db, current_user)
-    return ReportService.get_analytics_overview(db, store, user=current_user)
+    ctx = get_fast_store_context(db=db, current_user=current_user)
+    return ReportService.get_analytics_overview(db, ctx.store, user=current_user)
 
 

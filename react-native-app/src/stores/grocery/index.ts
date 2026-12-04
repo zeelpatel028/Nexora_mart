@@ -58,6 +58,12 @@ export function getScreen(name: string): React.ComponentType<any> {
       return require('./grocery_expense/FinanceScreen').default;
     case 'Profile':
       return require('./grocery_account/ProfileScreen').default;
+    case 'EmployeeManagement':
+      return require('../../components/employees/EmployeeManagementScreen').default;
+    case 'EmployeeDetail':
+      return require('../../components/employees/EmployeeDetailScreen').default;
+    case 'EmployeeDashboard':
+      return require('../../components/employees/EmployeeDashboardScreen').default;
     case 'StoreInfo':
       return require('../../components/account/StoreInfoScreen').default;
     case 'AccountDetail':

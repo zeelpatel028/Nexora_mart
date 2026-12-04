@@ -203,6 +203,15 @@ class ReportService:
 
     @staticmethod
     def get_analytics_overview(db: Session, store: Store, user=None) -> dict:
+        cache_key = f"tulsimart:store:overview:{store.id}"
+        try:
+            from app.common.redis_client import redis_client
+            cached = redis_client.get_json(cache_key)
+            if cached:
+                return cached
+        except Exception:
+            pass
+
         now = datetime.datetime.now(datetime.timezone.utc)
         user_name = user.first_name if (user and getattr(user, 'first_name', None)) else "Owner"
         
@@ -286,7 +295,7 @@ class ReportService:
 
         day_num = now.day
         date_str = f"{now.strftime('%a')}, {day_num} {now.strftime('%b %Y')}"
-        return {
+        res = {
             "store_name": store.name or "TULSI MART",
             "greeting": f"Good Morning, {user_name}!",
             "date_display": date_str,
@@ -334,4 +343,10 @@ class ReportService:
             "recent_activities": recent_acts,
             "low_stock_products": low_stock_list
         }
+        try:
+            from app.common.redis_client import redis_client
+            redis_client.set_json(cache_key, res, expire=60)
+        except Exception:
+            pass
+        return res
 

@@ -10,5 +10,7 @@ def invalidate_billing_cache(store_id: int):
         redis_client.delete_pattern(f"grocery:bills:{store_id}:*")
         redis_client.delete_pattern(f"grocery:customers:{store_id}:*")
         redis_client.delete_pattern(f"grocery:products:{store_id}:*")
+        redis_client.delete_pattern(f"v1:grocery:{store_id}:*")
+        redis_client.delete(f"tulsimart:store:overview:{store_id}")
     except Exception:
         pass

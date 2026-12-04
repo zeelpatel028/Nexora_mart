@@ -22,6 +22,7 @@ import { useStore } from '../../../../navigation/context/StoreContext';
 import AppHeader from '../../components/layout/AppHeader';
 import AppIcon, { IconName } from '../../components/icons/AppIcon';
 import AppButton from '../../components/common/AppButton';
+import { filterAndAugmentMoreSections } from '../../../../components/employees/moreMenuHelper';
 
 export type MenuItemTarget =
   | { type: 'tab'; screen: keyof MainTabParamList }
@@ -42,7 +43,7 @@ export interface MenuListItem {
 export const MoreMenuScreen: React.FC = () => {
   const navigation = useNavigation<MoreScreenNavigationProp>();
   const { colors, brandColors, isDark, toggleTheme } = useTheme();
-  const { logout, store } = useAuth();
+  const { logout, store, isOwner, isEmployee, hasPermission } = useAuth();
   const { storeType } = useStore();
   const insets = useSafeAreaInsets();
 
@@ -304,6 +305,7 @@ export const MoreMenuScreen: React.FC = () => {
       >
         <TouchableOpacity
           activeOpacity={0.85}
+          disabled={isEmployee}
           onPress={() => navigation.navigate('AccountDetail')}
           style={[
             styles.profileCard,
@@ -333,7 +335,7 @@ export const MoreMenuScreen: React.FC = () => {
           <AppIcon name="right" size={18} color={colors.textMuted} />
         </TouchableOpacity>
 
-        {sections.map((section) => (
+        {filterAndAugmentMoreSections(sections, { isOwner, isEmployee, hasPermission, isDark }).map((section) => (
           <View key={section.id} style={styles.sectionWrap}>
             <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
               {section.title}

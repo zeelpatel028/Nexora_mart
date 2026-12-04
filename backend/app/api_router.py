@@ -3,9 +3,11 @@ Central API Router for Tulsi Mart.
 Mounts common auth/store endpoints, backward-compatible legacy routes,
 and all 8 independent store-wise sub-applications.
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from .auth.router import router as auth_router
+from .auth.dependencies import enforce_route_rbac
+from .employees.router import router as employee_router, portal_router as employee_portal_router
 from app.stores._legacy.v1_routes.billing_router import router as v1_billing_router
 from app.stores._legacy.v1_routes.customers_router import router as v1_customers_router
 from app.stores._legacy.v1_routes.orders_router import router as v1_orders_router
@@ -26,7 +28,6 @@ from app.stores._legacy.routes.brand_routes import router as brand_router
 from app.stores._legacy.routes.cart_routes import router as cart_router
 from app.stores._legacy.routes.category_routes import router as category_router
 from app.stores._legacy.routes.common_product_routes import router as common_product_router
-from app.stores._legacy.routes.employee_routes import router as employee_router
 from app.stores._legacy.routes.finance_routes import router as finance_router
 from app.stores._legacy.routes.inventory_routes import router as inventory_router
 from app.stores._legacy.routes.order_routes import router as order_router
@@ -61,9 +62,13 @@ STORE_ROUTERS = {
 
 def register_api_routes(app, api_prefix: str = "/api") -> None:
     """Mount all common, legacy, and store-wise routers onto FastAPI app."""
-    common_and_legacy_routers = [
+    public_or_self_routers = [
         auth_router,
         store_type_router,
+        employee_router,
+        employee_portal_router,
+    ]
+    protected_routers = [
         store_router,
         category_router,
         brand_router,
@@ -91,19 +96,24 @@ def register_api_routes(app, api_prefix: str = "/api") -> None:
         report_router,
         account_router,
         unit_router,
-        employee_router,
         return_router,
         cart_router,
         wishlist_router,
     ]
-    for r in common_and_legacy_routers:
+    for r in public_or_self_routers:
         app.include_router(r, prefix=api_prefix)
         if api_prefix != "/api/v1":
             app.include_router(r, prefix="/api/v1")
 
+    rbac_deps = [Depends(enforce_route_rbac)]
+    for r in protected_routers:
+        app.include_router(r, prefix=api_prefix, dependencies=rbac_deps)
+        if api_prefix != "/api/v1":
+            app.include_router(r, prefix="/api/v1", dependencies=rbac_deps)
+
     for store_key, s_router in STORE_ROUTERS.items():
-        app.include_router(s_router, prefix=f"/api/v1/{store_key}")
-        app.include_router(s_router, prefix=f"/api/{store_key}")
+        app.include_router(s_router, prefix=f"/api/v1/{store_key}", dependencies=rbac_deps)
+        app.include_router(s_router, prefix=f"/api/{store_key}", dependencies=rbac_deps)
 
 
 api_router = APIRouter()

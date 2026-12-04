@@ -82,7 +82,7 @@ def _build_engine(raw_url: str):
         })
     elif "mysql" in db_url:
         import ssl
-        connect_args = {"connect_timeout": 4}
+        connect_args = {"connect_timeout": 10}
         # SSL configuration for Aiven Cloud MySQL and managed cloud providers
         if settings.DB_SSL_MODE or "aivencloud.com" in db_url or "ssl" in db_url.lower():
             try:

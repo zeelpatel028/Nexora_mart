@@ -1,6 +1,6 @@
 from typing import List, Optional
 from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from app.models.store import (
     Store,
     ShopCategory,
@@ -16,16 +16,29 @@ from app.models.store_setting import StoreSetting
 
 class StoreService:
     @staticmethod
+    def _store_eager_options():
+        return (
+            joinedload(Store.shop_category),
+            joinedload(Store.store_type_rel),
+            joinedload(Store.owner_details),
+            joinedload(Store.business_details),
+            joinedload(Store.configuration),
+            joinedload(Store.bank_details),
+            selectinload(Store.addresses),
+        )
+
+    @staticmethod
     def get_user_stores(db: Session, user: User) -> List[Store]:
         """
         Retrieves all active stores owned by or assigned to the user.
         """
-        stores = db.query(Store).filter(Store.user_id == user.id, Store.is_active == True).all()
+        opts = StoreService._store_eager_options()
+        stores = db.query(Store).options(*opts).filter(Store.user_id == user.id, Store.is_active == True).all()
         if not stores:
             su_rows = db.query(StoreUser).filter(StoreUser.user_id == user.id, StoreUser.is_active == True).all()
             if su_rows:
                 store_ids = [su.store_id for su in su_rows]
-                stores = db.query(Store).filter(Store.id.in_(store_ids), Store.is_active == True).all()
+                stores = db.query(Store).options(*opts).filter(Store.id.in_(store_ids), Store.is_active == True).all()
         if not stores:
             # Auto-provision primary store if none exists
             primary = StoreService.get_user_store(db, user)
@@ -39,8 +52,9 @@ class StoreService:
         Otherwise returns the primary store owned by or assigned to user.
         Rejects cross-store access with 403 Forbidden.
         """
+        opts = StoreService._store_eager_options()
         if store_id is not None:
-            store = db.query(Store).filter(Store.id == store_id, Store.is_active == True).first()
+            store = db.query(Store).options(*opts).filter(Store.id == store_id, Store.is_active == True).first()
             if not store:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
@@ -59,7 +73,7 @@ class StoreService:
                     )
             return store
 
-        store = db.query(Store).filter(Store.user_id == user.id, Store.is_active == True).first()
+        store = db.query(Store).options(*opts).filter(Store.user_id == user.id, Store.is_active == True).first()
 
         if not store:
             su = db.query(StoreUser).filter(StoreUser.user_id == user.id).first()
@@ -69,7 +83,7 @@ class StoreService:
                         status_code=status.HTTP_403_FORBIDDEN,
                         detail="Your store membership has been deactivated."
                     )
-                store = db.query(Store).filter(Store.id == su.store_id, Store.is_active == True).first()
+                store = db.query(Store).options(*opts).filter(Store.id == su.store_id, Store.is_active == True).first()
                 if store:
                     return store
 

@@ -1,5 +1,14 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { User, Store, LoginPayload, RegisterPayload, AuthResponse } from '../../api/types';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import {
+  User,
+  Store,
+  LoginPayload,
+  RegisterPayload,
+  AuthResponse,
+  PermissionModule,
+  PermissionAction,
+  EmployeePermissionsMap,
+} from '../../api/types';
 import Endpoints from '../../api/endpoints';
 import storage from '../../api/storage';
 import apiClient from '../../api/apiClient';
@@ -10,6 +19,10 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isOwner: boolean;
+  isEmployee: boolean;
+  permissions: EmployeePermissionsMap | null;
+  hasPermission: (module: PermissionModule, action?: PermissionAction) => boolean;
   login: (payload: LoginPayload, options?: { postAuthDelayMs?: number }) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
@@ -145,6 +158,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {}
   };
 
+  const isEmployee = useMemo(() => {
+    if (!user) return false;
+    return (
+      String(user.account_type || '').toLowerCase() === 'employee' ||
+      String(user.role || '').toLowerCase() === 'employee'
+    );
+  }, [user]);
+
+  const isOwner = useMemo(() => Boolean(user) && !isEmployee, [user, isEmployee]);
+
+  const permissions = useMemo<EmployeePermissionsMap | null>(
+    () => (user?.permissions ? user.permissions : null),
+    [user]
+  );
+
+  const hasPermission = useCallback(
+    (module: PermissionModule, action: PermissionAction = 'view'): boolean => {
+      if (!user) return false;
+      if (!isEmployee) return true;
+      const modPerms = permissions?.[module];
+      if (!modPerms) return false;
+      return Boolean(modPerms[action]);
+    },
+    [user, isEmployee, permissions]
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -153,6 +192,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         token,
         isAuthenticated: Boolean(token && user),
         isLoading,
+        isOwner,
+        isEmployee,
+        permissions,
+        hasPermission,
         login,
         register,
         logout,

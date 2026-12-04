@@ -1,5 +1,5 @@
 import re
-from typing import Optional
+from typing import Dict, Optional
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 
@@ -157,6 +157,12 @@ class UserResponse(BaseModel):
     storeType: Optional[str] = ""
     storeTypeCode: Optional[str] = ""
     isActive: bool = True
+    role: Optional[str] = "owner"
+    account_type: Optional[str] = "owner"
+    job_role: Optional[str] = None
+    employee_id: Optional[int] = None
+    employee_code: Optional[str] = None
+    permissions: Optional[Dict[str, Dict[str, bool]]] = None
     user: Optional[SafeUser] = None
     store: Optional[StoreSummary] = None
 

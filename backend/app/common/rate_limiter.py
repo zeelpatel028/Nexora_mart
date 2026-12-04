@@ -146,28 +146,8 @@ class RateLimiterService:
             (is_allowed: bool, retry_after_seconds: int)
         """
         norm_ip = client_ip.strip() if client_ip else "127.0.0.1"
-        key = f"tulsimart:ratelimit:global:{norm_ip}"
         now = time.time()
         window = 60
-
-        redis = redis_client.get_client()
-        if redis:
-            try:
-                curr = redis.get(key)
-                if curr is not None and int(curr) >= cls.GLOBAL_RATE_LIMIT_PER_MINUTE:
-                    ttl = redis.ttl(key)
-                    return False, max(1, ttl if ttl > 0 else window)
-
-                pipe = redis.pipeline()
-                pipe.incr(key)
-                pipe.expire(key, window)
-                res = pipe.execute()
-                if res[0] > cls.GLOBAL_RATE_LIMIT_PER_MINUTE:
-                    ttl = redis.ttl(key)
-                    return False, max(1, ttl if ttl > 0 else window)
-                return True, 0
-            except Exception:
-                pass
 
         with cls._lock:
             history = cls._in_memory_global_requests.get(norm_ip, [])

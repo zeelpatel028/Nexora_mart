@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from app.database.session import get_db
 from app.auth.dependencies import get_current_store
+from app.common.permissions import require_owner
 from ....models.store import Store
 from app.common.id_generator import generate_next_id
 from .models import GroceryEmployee
@@ -16,7 +17,7 @@ class GroceryEmployeeCreate(BaseModel):
     salary: float = Field(0.0, ge=0)
 
 
-router = APIRouter(prefix="/employees", tags=["Grocery Employees"])
+router = APIRouter(prefix="/employees", tags=["Grocery Employees"], dependencies=[Depends(require_owner())])
 
 
 @router.get("")

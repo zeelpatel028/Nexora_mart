@@ -62,7 +62,6 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
   const [currentUser, setCurrentUser] = useState(user);
   const [activeTab, setActiveTab] = useState(initialTab);
   const [storeData, setStoreData] = useState(null);
-  const [summary, setSummary] = useState(null);
   const [analyticsOverview, setAnalyticsOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -74,60 +73,121 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
   const userName =
     currentUser?.first_name || currentUser?.firstName || currentUser?.name || (currentUser?.email ? currentUser.email.split('@')[0] : 'Owner');
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async ({ includeHome = true } = {}) => {
     try {
-      const [store, sum, overview, storeHome, alerts] = await Promise.all([
+      const isGrocery = storeMod.storeKey === 'grocery';
+      const requests = [
         storeService.getMyStore().catch(() => null),
-        reportService.getDashboardSummary().catch(() => null),
-        reportService.getAnalyticsOverview().catch(() => null),
-        storeMod.storeApi.home.getOverview().catch(() => null),
-        productService.getActiveAlerts().catch(() => ({ all: [] }))
-      ]);
-      setStoreData(store);
-      setSummary(sum);
-      if (storeHome) {
-        const merged = {
-          ...(overview || {}),
-          stats: [
-            {
-              id: 'sales',
-              title: "Today's Sales",
-              value: `₹ ${Number(storeHome.today_sales || 0).toLocaleString('en-IN')}`,
-              trend: '0%',
-              is_positive: true,
-              color_scheme: 'orange',
-            },
-            {
-              id: 'orders',
-              title: 'Total Bills',
-              value: String(storeHome.total_bills_count ?? overview?.total_bills ?? 0),
-              trend: '0%',
-              is_positive: true,
-              color_scheme: 'red',
-            },
-            {
-              id: 'products',
-              title: 'Total Products',
-              value: String(storeHome.total_products ?? overview?.total_products ?? 0),
-              subtitle: 'Active stock',
-              color_scheme: 'blue',
-            },
-            {
-              id: 'employees',
-              title: 'Suppliers',
-              value: String(storeHome.total_suppliers ?? 0),
-              subtitle: 'Active partners',
-              color_scheme: 'green',
-            },
-          ],
-          low_stock_products: storeHome.low_stock_products || overview?.low_stock_products || [],
-        };
-        setAnalyticsOverview(merged);
-      } else {
-        setAnalyticsOverview(overview);
+        includeHome && !isGrocery ? reportService.getAnalyticsOverview().catch(() => null) : Promise.resolve(null),
+        includeHome ? storeMod.storeApi.home.getOverview().catch(() => null) : Promise.resolve(null),
+        !isGrocery
+          ? productService.getActiveAlerts().catch(() => ({ all: [] }))
+          : Promise.resolve(null),
+      ];
+
+      const [store, overview, storeHome, alerts] = await Promise.all(requests);
+      if (store) setStoreData(store);
+
+      if (includeHome) {
+        if (storeHome) {
+          const normalizedLowStock = (storeHome.low_stock_products || []).map((p) => {
+            const avail = Number(p.available_stock ?? 0);
+            return {
+              ...p,
+              stock: p.stock || `${avail} ${p.unit || 'pcs'}`,
+              status: p.status || (avail <= 0 ? 'Out of Stock' : 'Low Stock'),
+              status_color: p.status_color || (avail <= 0 ? 'danger' : 'warning'),
+            };
+          });
+          const default7Days = Array.from({ length: 7 }, (_, i) => {
+            const d = new Date(Date.now() - (6 - i) * 86400000);
+            return {
+              day: d.toLocaleDateString('en-US', { weekday: 'short' }),
+              sales: 0,
+              orders: 0,
+            };
+          });
+          const merged = {
+            ...(overview || {}),
+            sales_overview: overview?.sales_overview || default7Days,
+            category_sales: overview?.category_sales || [],
+            recent_activities: overview?.recent_activities || [],
+            stats: [
+              {
+                id: 'sales',
+                title: "Today's Sales",
+                value: `₹ ${Number(storeHome.today_sales || 0).toLocaleString('en-IN')}`,
+                trend: '0%',
+                is_positive: true,
+                color_scheme: 'orange',
+              },
+              {
+                id: 'orders',
+                title: 'Total Bills',
+                value: String(storeHome.total_bills_count ?? overview?.total_bills ?? 0),
+                trend: '0%',
+                is_positive: true,
+                color_scheme: 'red',
+              },
+              {
+                id: 'products',
+                title: 'Total Products',
+                value: String(storeHome.total_products ?? overview?.total_products ?? 0),
+                subtitle: 'Active stock',
+                color_scheme: 'blue',
+              },
+              {
+                id: 'employees',
+                title: 'Suppliers',
+                value: String(storeHome.total_suppliers ?? 0),
+                subtitle: 'Active partners',
+                color_scheme: 'green',
+              },
+            ],
+            low_stock_products: normalizedLowStock.length > 0 ? normalizedLowStock : (overview?.low_stock_products || []),
+          };
+          setAnalyticsOverview(merged);
+          if (isGrocery && !overview) {
+            reportService.getAnalyticsOverview().then((ov) => {
+              if (!ov) return;
+              setAnalyticsOverview((prev) => prev ? {
+                ...prev,
+                sales_overview: ov.sales_overview || prev.sales_overview,
+                category_sales: ov.category_sales || prev.category_sales,
+                recent_activities: ov.recent_activities || prev.recent_activities,
+              } : prev);
+            }).catch(() => null);
+          }
+        } else {
+          setAnalyticsOverview(overview);
+        }
+
+        if (isGrocery && storeHome) {
+          const derivedAlerts = [
+            ...(storeHome.low_stock_products || []).map((p) => ({
+              id: `low_${p.id}`,
+              product_id: p.id,
+              product_name: p.name,
+              alert_type: 'low_stock',
+              current_stock: p.available_stock,
+              threshold_value: p.low_stock_qty,
+            })),
+            ...(storeHome.expiring_batches || []).map((b) => ({
+              id: `exp_${b.id}`,
+              product_id: b.product_id,
+              product_name: b.product_name,
+              alert_type: 'expiring_soon',
+              expiry_date: b.expiry_date,
+            })),
+          ];
+          setActiveAlerts(derivedAlerts);
+        }
       }
-      const alertItems = Array.isArray(alerts) ? alerts : (alerts?.all || alerts?.alerts || []);
-      setActiveAlerts(alertItems);
+
+      if (alerts) {
+        const alertItems = Array.isArray(alerts) ? alerts : (alerts?.all || alerts?.alerts || []);
+        setActiveAlerts(alertItems);
+      }
     } catch (err) {
       console.warn('Dashboard fetch notice:', err);
     } finally {
@@ -136,8 +196,16 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
   }, [storeMod]);
 
   useEffect(() => {
-    loadData();
+    loadData({ includeHome: initialTab === 'overview' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadData]);
+
+  useEffect(() => {
+    if (activeTab === 'overview' && !analyticsOverview) {
+      setLoading(true);
+      loadData({ includeHome: true });
+    }
+  }, [activeTab, analyticsOverview, loadData]);
 
   useEffect(() => {
     if (user) {
@@ -152,7 +220,7 @@ export const Dashboard = ({ user, onLogout, initialTab = 'overview' }) => {
   }, [initialTab]);
 
   const storeCategoryName =
-    storeData?.category?.name || summary?.category_name || currentUser?.storeType || 'Supermarket';
+    storeData?.category?.name || currentUser?.storeType || 'Supermarket';
   const storeCategoryIcon = storeData?.category?.icon || '🏬';
 
   // Navigation Items matching React Native UI
