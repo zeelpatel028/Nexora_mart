@@ -7,6 +7,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 
 export type MainTabParamList = {
+  EmployeeHomeTab: undefined;
   DashboardTab: undefined;
   CustomerTab: { openAdd?: boolean } | undefined;
   PosTab: undefined;
@@ -58,6 +59,11 @@ export type RootStackParamList = {
 
   // Finance
   Finance: undefined;
+
+  // Employee Management & Portal
+  EmployeeManagement: undefined;
+  EmployeeDetail: { employeeId: number };
+  EmployeeDashboard: undefined;
 
   // Profile & Settings
   Profile: undefined;

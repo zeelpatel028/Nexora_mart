@@ -28,5 +28,6 @@ def invalidate_products_cache(store_id: int):
     pattern = f"grocery:products:{store_id}:*"
     try:
         redis_client.delete_pattern(pattern)
+        redis_client.delete_pattern(f"v1:grocery:{store_id}:*")
     except Exception:
         pass

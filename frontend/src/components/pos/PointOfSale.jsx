@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../../services/api';
-import { productService, billingService, partnerService, storeService } from '../../services';
+import { useAuth } from '../../hooks/useAuth';
+import { billingService } from '../../services';
 import { Button } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { ProductListSkeleton } from '../common';
@@ -37,11 +38,16 @@ const getPrice = (p) => Number(p?.selling_price_with_tax ?? p?.selling_price ?? 
 const getGstRate = (p) => Number(p?.selling_gst_rate ?? p?.gst_rate ?? p?.tax_rate ?? 0);
 const getCustBal = (c) => Number(c?.pending_bill_amount ?? c?.total_due ?? c?.balance ?? c?.outstanding_balance ?? 0);
 
-export const PointOfSale = ({ initialView = 'terminal' }) => {
+export const PointOfSale = ({ initialView = 'terminal', storeKey: propStoreKey }) => {
+  const { storeType } = useAuth();
+  const initialCode = useMemo(
+    () => resolveStoreCode({ store_type: propStoreKey || storeType || 'grocery' }),
+    [propStoreKey, storeType]
+  );
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
-  const [isGrocery, setIsGrocery] = useState(false);
-  const [storeCode, setStoreCode] = useState('grocery');
+  const [isGrocery, setIsGrocery] = useState(initialCode === 'grocery');
+  const [storeCode, setStoreCode] = useState(initialCode);
   const [search, setSearch] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState('');
@@ -73,61 +79,50 @@ export const PointOfSale = ({ initialView = 'terminal' }) => {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  const loadInvoices = useCallback(async (stCode, groceryMode) => {
+    try {
+      if (groceryMode) {
+        const invRes = await api.get('/v1/grocery/bill/invoices?limit=50').catch(() => ({ items: [] }));
+        const salesList = Array.isArray(invRes?.items) ? invRes.items : Array.isArray(invRes) ? invRes : [];
+        setRecentSales(salesList);
+      } else {
+        const v1Sales = await api.get(`/v1/${stCode}/bill/invoices?limit=50`).catch(() => ({ items: [] }));
+        const storeSalesList = Array.isArray(v1Sales?.items) ? v1Sales.items : Array.isArray(v1Sales) ? v1Sales : [];
+        setRecentSales(storeSalesList);
+      }
+    } catch {
+      // Non-fatal background fetch
+    }
+  }, []);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const store = await storeService.getMyStore().catch(() => null);
-      const stCode = resolveStoreCode(store);
+      const stCode = initialCode;
       const groceryMode = stCode === 'grocery';
       setStoreCode(stCode);
       setIsGrocery(groceryMode);
 
-      if (groceryMode) {
-        const [prodRes, custRes, invRes] = await Promise.all([
-          api.get('/grocery/products?in_stock_only=true&limit=200').catch(() => ({ items: [] })),
-          api.get('/grocery/customers?limit=100').catch(() => []),
-          api.get('/grocery/billing/invoices?limit=50').catch(() => ({ items: [] })),
-        ]);
-        const prodList = Array.isArray(prodRes?.items) ? prodRes.items : Array.isArray(prodRes) ? prodRes : [];
-        const inStock = prodList.filter((p) => p?.is_active !== false && getStock(p) > 0);
-        setProducts(inStock);
-        const custList = Array.isArray(custRes?.items) ? custRes.items : Array.isArray(custRes) ? custRes : [];
-        setCustomers(custList);
-        const salesList = Array.isArray(invRes?.items) ? invRes.items : Array.isArray(invRes) ? invRes : [];
-        setRecentSales(salesList);
-      } else {
-        const base = `/v1/${stCode}`;
-        const [v1Prods, legacyProds, v1Custs, legacyCusts, v1Sales, legacySales] = await Promise.all([
-          api.get(`${base}/product?limit=200`).catch(() => ({ items: [] })),
-          productService.getProducts({ limit: 200, isActive: true, stockFilter: 'in_stock' }).catch(() => []),
-          api.get(`${base}/customer`).catch(() => []),
-          partnerService.getCustomers().catch(() => []),
-          api.get(`${base}/bill/invoices?limit=50`).catch(() => ({ items: [] })),
-          billingService.getSales({ limit: 50 }).catch(() => []),
-        ]);
-        const storeProdList = Array.isArray(v1Prods?.items) ? v1Prods.items : Array.isArray(v1Prods) ? v1Prods : [];
-        const legacyProdList = Array.isArray(legacyProds) ? legacyProds : [];
-        const mergedProds = [];
-        const seenProds = new Set();
-        for (const p of [...storeProdList, ...legacyProdList]) {
-          if (p && !seenProds.has(String(p.id))) {
-            seenProds.add(String(p.id));
-            mergedProds.push(p);
-          }
-        }
-        setProducts(mergedProds.filter((p) => p?.is_active !== false && getStock(p) > 0));
-        const storeCustList = Array.isArray(v1Custs?.items) ? v1Custs.items : Array.isArray(v1Custs) ? v1Custs : [];
-        const legacyCustList = Array.isArray(legacyCusts) ? legacyCusts : [];
-        setCustomers(storeCustList.length > 0 ? storeCustList : legacyCustList);
-        const storeSalesList = Array.isArray(v1Sales?.items) ? v1Sales.items : Array.isArray(v1Sales) ? v1Sales : [];
-        setRecentSales(storeSalesList.length > 0 ? storeSalesList : Array.isArray(legacySales) ? legacySales : []);
-      }
+      const base = `/v1/${stCode}`;
+      const [prodRes, custRes] = await Promise.all([
+        api.get(`${base}/product?in_stock_only=true&limit=200`).catch(() => ({ items: [] })),
+        api.get(`${base}/customer?limit=200`).catch(() => ({ items: [] })),
+      ]);
+
+      const prodList = Array.isArray(prodRes?.items) ? prodRes.items : Array.isArray(prodRes) ? prodRes : [];
+      setProducts(prodList.filter((p) => p?.is_active !== false && getStock(p) > 0));
+
+      const custList = Array.isArray(custRes?.items) ? custRes.items : Array.isArray(custRes) ? custRes : [];
+      setCustomers(custList);
+
+      setLoading(false);
+      // Load bill history non-blocking so Make Bill terminal opens immediately
+      loadInvoices(stCode, groceryMode);
     } catch (err) {
       setErrorMsg('Failed to load catalog or sales history');
-    } finally {
       setLoading(false);
     }
-  }, []);
+  }, [initialCode, loadInvoices]);
 
   useEffect(() => {
     loadData();
@@ -268,11 +263,10 @@ export const PointOfSale = ({ initialView = 'terminal' }) => {
         name: newCustName.trim(),
         phone: newCustPhone.trim() || '0000000000',
       };
-      const created = isGrocery
-        ? await api.post('/grocery/customers', payload)
-        : await partnerService.createCustomer(payload);
-      setCustomers((prev) => [created, ...prev]);
-      setSelectedCustomer(String(created.id));
+      const created = await api.post(`/v1/${storeCode}/customer`, payload);
+      const custObj = created?.customer || created;
+      setCustomers((prev) => [custObj, ...prev]);
+      setSelectedCustomer(String(custObj.id));
       setShowNewCustModal(false);
       setNewCustName('');
       setNewCustPhone('');
@@ -448,6 +442,14 @@ export const PointOfSale = ({ initialView = 'terminal' }) => {
     }
   };
 
+  const cartByProductId = useMemo(() => {
+    const map = new Map();
+    for (const item of cart) {
+      map.set(String(item.product_id), item);
+    }
+    return map;
+  }, [cart]);
+
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
@@ -557,7 +559,7 @@ export const PointOfSale = ({ initialView = 'terminal' }) => {
                     const stock = getStock(p);
                     const price = getPrice(p);
                     const unit = p.selling_unit || p.unit || 'pcs';
-                    const cartItem = cart.find((c) => String(c.product_id) === String(p.id));
+                    const cartItem = cartByProductId.get(String(p.id));
                     const inCartQty = cartItem ? cartItem.quantity : 0;
                     const atLimit = inCartQty >= stock;
 

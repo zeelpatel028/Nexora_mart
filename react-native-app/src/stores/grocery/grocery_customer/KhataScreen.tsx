@@ -15,6 +15,7 @@ import { useFocusEffect } from '../grocery_components/hooks/useFocusEffect';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/types';
 import { useTheme } from '../grocery_components/hooks/useTheme';
+import { usePermission } from '../../../hooks/usePermission';
 import { useSettings } from '../../../navigation/context/SettingsContext';
 import { useToast } from '../../../components/common/ToastProvider';
 import customerApi from '../grocery_components/services/customerApi';
@@ -33,6 +34,7 @@ export const KhataScreen: React.FC = () => {
   const route = useRoute<any>();
   const isTabScreen = route.name === 'CustomerTab';
   const { colors, brandColors, isDark } = useTheme();
+  const { canAdd } = usePermission('customers');
   const { currency, currencySymbol } = useSettings();
   const { showToast } = useToast();
 
@@ -207,13 +209,15 @@ export const KhataScreen: React.FC = () => {
         title="Customer"
         showBack={!isTabScreen}
         rightAction={
-          <TouchableOpacity
-            onPress={() => setShowAddModal(true)}
-            style={[styles.headerAddBtn, { backgroundColor: brandColors.primaryOrange }]}
-          >
-            <AppIcon name="Plus" size={18} color="#FFFFFF" />
-            <Text style={styles.headerAddBtnText}>Add</Text>
-          </TouchableOpacity>
+          canAdd ? (
+            <TouchableOpacity
+              onPress={() => setShowAddModal(true)}
+              style={[styles.headerAddBtn, { backgroundColor: brandColors.primaryOrange }]}
+            >
+              <AppIcon name="Plus" size={18} color="#FFFFFF" />
+              <Text style={styles.headerAddBtnText}>Add</Text>
+            </TouchableOpacity>
+          ) : undefined
         }
       />
 

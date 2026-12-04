@@ -22,6 +22,7 @@ interface TabMeta {
 }
 
 const TAB_META: Record<string, TabMeta> = {
+  EmployeeHomeTab: { label: 'My Work', icon: 'home' },
   DashboardTab: { label: 'Home', icon: 'home' },
   CustomerTab: { label: 'Customer', icon: 'customers' },
   PosTab: { label: 'Make Bill', icon: 'billing' },

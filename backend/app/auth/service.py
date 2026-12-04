@@ -26,7 +26,10 @@ from ..models.store import (
 from ..models.store_setting import StoreSetting
 from ..models.store_type import StoreType
 from ..models.store_user import StoreUser
+from ..models.employee import Employee
 from ..models.user import PasswordResetOtp, User
+from .dependencies import load_employee_permissions_map
+from ..common.permissions import full_permissions_map
 from app.common.cache import CacheService
 from app.stores._legacy.services.report_service import ReportService
 from .schemas import (
@@ -291,6 +294,24 @@ class AuthService:
 
         store = db.query(Store).filter(Store.user_id == user.id, Store.is_active == True).first()
         if not store:
+            su = db.query(StoreUser).filter(StoreUser.user_id == user.id).first()
+            if su and not su.is_active:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Your store membership has been deactivated. Please contact the store owner.",
+                )
+            emp = (
+                db.query(Employee)
+                .filter(Employee.user_id == user.id)
+                .order_by(Employee.id.desc())
+                .first()
+            )
+            if emp:
+                if emp.is_deleted or not emp.is_active:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="Your employee account has been deactivated. Please contact the store owner.",
+                    )
             from app.stores._platform.store_service import StoreService
             store = StoreService.get_user_store(db, user)
 
@@ -366,6 +387,27 @@ class AuthService:
 
         store = db.query(Store).filter(Store.user_id == user.id, Store.is_active == True).first()
         if not store:
+            su = db.query(StoreUser).filter(StoreUser.user_id == user.id).first()
+            if su and not su.is_active:
+                rt.revoked_at = now
+                db.commit()
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Your store membership has been deactivated.",
+                )
+            emp = (
+                db.query(Employee)
+                .filter(Employee.user_id == user.id)
+                .order_by(Employee.id.desc())
+                .first()
+            )
+            if emp and (emp.is_deleted or not emp.is_active):
+                rt.revoked_at = now
+                db.commit()
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Your employee account has been deactivated.",
+                )
             from app.stores._platform.store_service import StoreService
             store = StoreService.get_user_store(db, user)
 
@@ -454,10 +496,37 @@ class AuthController:
         )
 
     @staticmethod
-    def format_user_response(user: User, store: Optional[Store] = None) -> UserResponse:
+    def format_user_response(user: User, store: Optional[Store] = None, db: Optional[Session] = None) -> UserResponse:
         store_summary = AuthController.format_store_summary(store)
         st_name = store.store_type if (store and store.store_type) else (user.store_type or "")
         st_code = get_store_type_code(store) if store else resolve_canonical_store_type(st_name)
+
+        is_owner = bool(store and store.user_id == user.id) or (str(user.role or "owner").lower() == "owner" and not store)
+        account_type = "owner" if is_owner else "employee"
+        role_str = "owner" if is_owner else "employee"
+        job_role = None
+        employee_id = None
+        employee_code = None
+        permissions = full_permissions_map() if is_owner else None
+
+        if not is_owner and db is not None and store is not None:
+            emp = (
+                db.query(Employee)
+                .filter(
+                    Employee.store_id == store.id,
+                    Employee.user_id == user.id,
+                    Employee.is_deleted == False,
+                )
+                .first()
+            )
+            if emp:
+                employee_id = emp.id
+                employee_code = emp.employee_code
+                job_role = emp.role
+                permissions = load_employee_permissions_map(db, emp.id)
+            else:
+                role_str = str(user.role or "employee").lower()
+
         return UserResponse(
             id=user.id,
             email=user.email,
@@ -468,6 +537,12 @@ class AuthController:
             storeType=st_name,
             storeTypeCode=st_code,
             isActive=user.is_active,
+            role=role_str,
+            account_type=account_type,
+            job_role=job_role,
+            employee_id=employee_id,
+            employee_code=employee_code,
+            permissions=permissions,
             user=SafeUser(id=user.id, name=user.full_name, email=user.email),
             store=store_summary,
         )
@@ -476,7 +551,7 @@ class AuthController:
     def register(db: Session, request_data: UserRegisterRequest) -> TokenResponse:
         try:
             user, store, access_token, refresh_token = AuthService.register_user(db, request_data)
-            user_resp = AuthController.format_user_response(user, store)
+            user_resp = AuthController.format_user_response(user, store, db=db)
             store_summary = AuthController.format_store_summary(store)
             try:
                 CacheService.set_user_profile(user.id, user_resp.model_dump())
@@ -510,11 +585,11 @@ class AuthController:
     def login(db: Session, request_data: UserLoginRequest) -> TokenResponse:
         try:
             user, store, access_token, refresh_token = AuthService.authenticate_user(db, request_data)
-            user_resp = AuthController.format_user_response(user, store)
+            user_resp = AuthController.format_user_response(user, store, db=db)
             store_summary = AuthController.format_store_summary(store)
             try:
                 CacheService.set_user_profile(user.id, user_resp.model_dump())
-                if store:
+                if store and user_resp.account_type == "owner":
                     dash = ReportService.get_dashboard_summary(db, store)
                     CacheService.set_dashboard_summary(store.id, dash)
             except Exception:
@@ -537,11 +612,11 @@ class AuthController:
         user, store, access_token, new_refresh_token = AuthService.refresh_session(
             db, request_data.refresh_token
         )
-        user_resp = AuthController.format_user_response(user, store)
+        user_resp = AuthController.format_user_response(user, store, db=db)
         store_summary = AuthController.format_store_summary(store)
         try:
             CacheService.set_user_profile(user.id, user_resp.model_dump())
-            if store:
+            if store and user_resp.account_type == "owner":
                 dash = ReportService.get_dashboard_summary(db, store)
                 CacheService.set_dashboard_summary(store.id, dash)
         except Exception:
@@ -727,7 +802,10 @@ class AuthController:
             pass
 
         store = db.query(Store).filter(Store.user_id == db_user.id, Store.is_active == True).first()
-        user_resp = AuthController.format_user_response(db_user, store)
+        if not store:
+            from app.stores._platform.store_service import StoreService
+            store = StoreService.get_user_store(db, db_user)
+        user_resp = AuthController.format_user_response(db_user, store, db=db)
         try:
             CacheService.set_user_profile(db_user.id, user_resp.model_dump())
         except Exception:

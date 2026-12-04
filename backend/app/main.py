@@ -37,25 +37,43 @@ from app.api_router import register_api_routes
 def run_db_migrations():
     """
     Automatically applies pending Alembic database migrations on startup.
-    Guarantees schema synchronization for production deployments (Render, Docker, local).
+    Skips redundant DDL/schema sync if Alembic is already at head to avoid startup table locks.
     """
+    already_at_head = False
     try:
         from alembic.config import Config
         from alembic import command
+        from alembic.script import ScriptDirectory
         alembic_ini = _BACKEND_DIR / "alembic.ini"
         if alembic_ini.exists():
             alembic_cfg = Config(str(alembic_ini))
             alembic_cfg.set_main_option("script_location", str(_BACKEND_DIR / "alembic"))
-            logger.info("Applying pending Alembic database migrations...")
-            command.upgrade(alembic_cfg, "head")
-            logger.info("Alembic database migrations up to date.")
+            script = ScriptDirectory.from_config(alembic_cfg)
+            head_rev = script.get_current_head()
+            try:
+                with engine.connect() as conn:
+                    row = conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1")).fetchone()
+                    if row and row[0] == head_rev:
+                        already_at_head = True
+            except Exception:
+                already_at_head = False
+
+            if not already_at_head:
+                logger.info("Applying pending Alembic database migrations...")
+                command.upgrade(alembic_cfg, "head")
+                logger.info("Alembic database migrations up to date.")
+            else:
+                logger.info(f"Alembic already at head ({head_rev}); skipping startup DDL.")
     except Exception as e:
         logger.warning(f"Notice: Automatic migration runner encountered ({e})")
-    try:
-        from app.database.migrations import ensure_grocery_schema
-        ensure_grocery_schema(engine)
-    except Exception as e:
-        logger.warning(f"Notice: Grocery schema sync encountered ({e})")
+
+    if not already_at_head:
+        try:
+            from app.database.migrations import ensure_grocery_schema, ensure_employee_schema
+            ensure_grocery_schema(engine)
+            ensure_employee_schema(engine)
+        except Exception as e:
+            logger.warning(f"Notice: Schema sync encountered ({e})")
 
 
 def seed_initial_data():
@@ -65,6 +83,10 @@ def seed_initial_data():
     """
     db = SessionLocal()
     try:
+        from app.models.store_type import StoreType
+        from app.models.store import ShopCategory
+        if db.query(StoreType).count() >= 8 and db.query(ShopCategory).count() >= 8:
+            return
         seed_categories_and_fields(db)
     except Exception as e:
         db.rollback()
@@ -99,7 +121,6 @@ def initialize_database():
                     logger.warning(f"Notice: Alembic stamp on fresh DB encountered ({e})")
             else:
                 run_db_migrations()
-                Base.metadata.create_all(bind=engine)
             seed_initial_data()
             _db_initialized = True
         except Exception as e:
@@ -121,16 +142,10 @@ def create_application() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # Setup Cross-Origin Resource Sharing
-    setup_cors(app)
-
-    # Global sliding-window rate limiter backed by Redis with in-memory fallback
-    app.add_middleware(RateLimiterMiddleware, max_requests=settings.GLOBAL_RATE_LIMIT_PER_MINUTE, window_seconds=60)
-
     # Starlette GZip compression for high-performance payload delivery
     app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-    # Setup Helmet-equivalent Security Headers and Request Size Limit Protection
+    # Setup Helmet-equivalent Security Headers, Request Size Limit, and Global Rate Limiting
     app.add_middleware(SecurityHeadersMiddleware)
 
     # Structured request logging without exposing sensitive tokens or credentials
@@ -143,6 +158,9 @@ def create_application() -> FastAPI:
         if not request.url.path.startswith("/docs") and not request.url.path.startswith("/openapi"):
             logger.info(f"HTTP {request.method} {request.url.path} - Status {response.status_code} ({duration_ms}ms)")
         return response
+
+    # Register CORS outermost so OPTIONS preflights resolve immediately without middleware overhead
+    setup_cors(app)
 
     # Register centralized exception handlers for production error responses
     @app.exception_handler(StarletteHTTPException)

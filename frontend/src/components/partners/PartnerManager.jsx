@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { partnerService } from '../../services';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useAuth } from '../../hooks/useAuth';
+import { getStoreModule } from '../../stores/storeResolver';
 import { Button } from '../common/Button';
 import { TableSkeleton } from '../common';
 
 export const PartnerManager = ({ defaultSubTab = 'customers' }) => {
+  const { storeType } = useAuth();
+  const storeApi = useMemo(() => getStoreModule(storeType || 'grocery').storeApi, [storeType]);
   const [activeTab, setActiveTab] = useState(defaultSubTab); // 'customers' | 'suppliers'
   const [customers, setCustomers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -24,25 +27,36 @@ export const PartnerManager = ({ defaultSubTab = 'customers' }) => {
     setActiveTab(defaultSubTab);
   }, [defaultSubTab]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [custs, sups] = await Promise.all([
-        partnerService.getCustomers().catch(() => []),
-        partnerService.getSuppliers().catch(() => [])
+      const [custRes, supRes] = await Promise.all([
+        storeApi.customer.list({ limit: 200 }).catch(() => ({ items: [] })),
+        storeApi.supplier.list({ limit: 200 }).catch(() => ({ items: [] })),
       ]);
-      setCustomers(custs);
-      setSuppliers(sups);
+      const custList = (Array.isArray(custRes?.items) ? custRes.items : Array.isArray(custRes) ? custRes : []).map((c) => ({
+        ...c,
+        total_purchases: Number(c.total_purchases ?? c.total_amount ?? 0),
+        outstanding_balance: Number(c.outstanding_balance ?? c.pending_bill_amount ?? c.balance ?? 0),
+      }));
+      const supList = (Array.isArray(supRes?.items) ? supRes.items : Array.isArray(supRes) ? supRes : []).map((s) => ({
+        ...s,
+        name: s.name || s.seller_name || s.store_name,
+        company_name: s.company_name || s.store_name,
+        balance_payable: Number(s.balance_payable ?? s.pending_payment ?? 0),
+      }));
+      setCustomers(custList);
+      setSuppliers(supList);
     } catch {
       setErrorMsg('Failed to load partners');
     } finally {
       setLoading(false);
     }
-  };
+  }, [storeApi]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const handleAddSubmit = async (e) => {
     e.preventDefault();
@@ -51,18 +65,18 @@ export const PartnerManager = ({ defaultSubTab = 'customers' }) => {
     setErrorMsg('');
     try {
       if (activeTab === 'customers') {
-        await partnerService.createCustomer({
+        await storeApi.customer.create({
           name: name.trim(),
-          phone: phone.trim() || null,
+          phone: phone.trim() || '',
           email: email.trim() || null,
           address: address.trim() || null
         });
         setStatusMsg(`Customer "${name}" added!`);
       } else {
-        await partnerService.createSupplier({
-          name: name.trim(),
-          company_name: companyName.trim() || null,
-          phone: phone.trim() || null,
+        await storeApi.supplier.create({
+          seller_name: name.trim(),
+          store_name: companyName.trim() || name.trim(),
+          phone: phone.trim() || '',
           email: email.trim() || null,
           address: address.trim() || null
         });

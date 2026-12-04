@@ -1097,11 +1097,21 @@ class ProductService:
         store_id = resolved_ctx.store_id
         today = datetime.datetime.now(datetime.timezone.utc).date()
 
-        products = db.query(Product).filter(
-            Product.store_id == store_id,
-            Product.deleted_at.is_(None),
-            Product.status == "active"
-        ).all()
+        from sqlalchemy.orm import selectinload
+        products = (
+            db.query(Product)
+            .options(
+                selectinload(Product.alerts),
+                joinedload(Product.inventory_record),
+                joinedload(Product.category),
+            )
+            .filter(
+                Product.store_id == store_id,
+                Product.deleted_at.is_(None),
+                Product.status == "active",
+            )
+            .all()
+        )
 
         low_stock_alerts = []
         expiry_alerts = []

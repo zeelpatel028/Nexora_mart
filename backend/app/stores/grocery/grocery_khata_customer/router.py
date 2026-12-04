@@ -29,7 +29,7 @@ def get_customer_dashboard(
 def list_customers(
     search: Optional[str] = None,
     page: int = Query(1, ge=1),
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(50, ge=1, le=500),
     db: Session = Depends(get_db),
     store: Store = Depends(get_current_store)
 ):

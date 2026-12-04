@@ -8,6 +8,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from ...common.utils import compute_gst_breakdown, utc_now
+from ...common.redis_client import redis_client
 from ...models.store import Store, StoreInvoicePreference
 from app.stores._base.strategy_registry import StoreTypeRegistry
 from app.common.id_generator import DEFAULT_PREFIXES, get_store_code
@@ -117,16 +118,33 @@ class StoreModuleService:
         db.flush()
         return f"{store_code}_{prefix}_{str(next_num).zfill(4)}"
 
+    @staticmethod
+    def _invalidate_store_cache(store_key: str, store_id: int) -> None:
+        try:
+            redis_client.delete_pattern(f"v1:{store_key}:{store_id}:*")
+            if store_key == "grocery":
+                redis_client.delete_pattern(f"grocery:customers:{store_id}:*")
+                redis_client.delete_pattern(f"grocery:products:{store_id}:*")
+                redis_client.delete_pattern(f"grocery:bills:{store_id}:*")
+            redis_client.delete(f"tulsimart:store:overview:{store_id}")
+        except Exception:
+            pass
+
     # ------------------------------------------------------------------
     # HOME / DASHBOARD
     # ------------------------------------------------------------------
     @staticmethod
     def get_home_overview(db: Session, M: StoreModelsBundle, store: Store) -> Dict[str, Any]:
+        cache_key = f"v1:{M.store_key}:{store.id}:home"
+        cached = redis_client.get_json(cache_key)
+        if cached is not None:
+            return cached
+
         now = utc_now()
         raw = StoreQueries.get_home_metrics(db, M, store.id, now)
         low_stock_rows = raw.pop("low_stock_rows")
         expiring_rows = raw.pop("expiring_rows")
-        return {
+        result = {
             "store_id": store.id,
             "store_name": store.name,
             "store_type": M.store_key,
@@ -155,6 +173,8 @@ class StoreModuleService:
                 for b, pname in expiring_rows
             ],
         }
+        redis_client.set_json(cache_key, result, expire=30)
+        return result
 
     # ------------------------------------------------------------------
     # CUSTOMERS
@@ -170,6 +190,11 @@ class StoreModuleService:
         page: int = 1,
         limit: int = 50,
     ) -> Tuple[List[Dict[str, Any]], int]:
+        cache_key = f"v1:{M.store_key}:{store_id}:cust:{search or ''}:{sort_by}:{sort_order}:{page}:{limit}"
+        cached = redis_client.get_json(cache_key)
+        if cached is not None:
+            return cached["items"], cached["total"]
+
         rows, total, agg_map = StoreQueries.list_customers(
             db, M, store_id, search=search, sort_by=sort_by, sort_order=sort_order, page=page, limit=limit
         )
@@ -193,6 +218,7 @@ class StoreModuleService:
                 "pending_bill_amount": a["pending_amount"],
                 "balance": a["pending_amount"],
             })
+        redis_client.set_json(cache_key, {"items": items, "total": total}, expire=60)
         return items, total
 
     @staticmethod
@@ -215,6 +241,7 @@ class StoreModuleService:
         db.add(cust)
         db.commit()
         db.refresh(cust)
+        StoreModuleService._invalidate_store_cache(M.store_key, store.id)
         return StoreModuleService.get_customer_detail(db, M, store.id, cust.id)
 
     @staticmethod
@@ -270,6 +297,7 @@ class StoreModuleService:
             if val is not None and hasattr(cust, field):
                 setattr(cust, field, val.strip() if isinstance(val, str) else val)
         db.commit()
+        StoreModuleService._invalidate_store_cache(M.store_key, store_id)
         return StoreModuleService.get_customer_detail(db, M, store_id, customer_id)
 
     @staticmethod
@@ -280,6 +308,7 @@ class StoreModuleService:
         cust.is_deleted = True
         cust.is_active = False
         db.commit()
+        StoreModuleService._invalidate_store_cache(M.store_key, store_id)
         return {"success": True, "message": "Customer deleted successfully."}
 
     @staticmethod
@@ -306,6 +335,7 @@ class StoreModuleService:
                 b.paid_at = now
                 settled += 1
         db.commit()
+        StoreModuleService._invalidate_store_cache(M.store_key, store_id)
         return {"success": True, "bills_settled": settled, "remaining_unallocated": rem}
 
     @staticmethod
@@ -624,6 +654,11 @@ class StoreModuleService:
         page: int = 1,
         limit: int = 50,
     ) -> Tuple[List[Dict[str, Any]], int]:
+        cache_key = f"v1:{M.store_key}:{store_id}:prod:{search or ''}:{category or ''}:{low_stock_only}:{expiring_only}:{in_stock_only}:{sort_by}:{sort_order}:{page}:{limit}"
+        cached = redis_client.get_json(cache_key)
+        if cached is not None:
+            return cached["items"], cached["total"]
+
         products, total, supplier_map, expired_pids = StoreQueries.list_products(
             db, M, store_id,
             search=search, category=category, low_stock_only=low_stock_only,
@@ -660,6 +695,7 @@ class StoreModuleService:
                 "is_low_stock": is_low,
                 "has_expired_batches": p.id in expired_pids,
             })
+        redis_client.set_json(cache_key, {"items": items, "total": total}, expire=60)
         return items, total
 
     @staticmethod
@@ -701,6 +737,7 @@ class StoreModuleService:
         db.add(prod)
         db.commit()
         db.refresh(prod)
+        StoreModuleService._invalidate_store_cache(M.store_key, store.id)
         return StoreModuleService.get_product_detail(db, M, store.id, prod.id)
 
     @staticmethod
@@ -778,6 +815,7 @@ class StoreModuleService:
                     setattr(p, field, val.strip() if isinstance(val, str) else val)
         p.updated_at = utc_now()
         db.commit()
+        StoreModuleService._invalidate_store_cache(M.store_key, store_id)
         return StoreModuleService.get_product_detail(db, M, store_id, product_id)
 
     @staticmethod
@@ -791,6 +829,7 @@ class StoreModuleService:
         p.available_stock = new_stock
         p.updated_at = utc_now()
         db.commit()
+        StoreModuleService._invalidate_store_cache(M.store_key, store_id)
         return {"success": True, "product_id": p.id, "available_stock": p.available_stock}
 
     @staticmethod
@@ -801,6 +840,7 @@ class StoreModuleService:
         p.is_deleted = True
         p.is_active = False
         db.commit()
+        StoreModuleService._invalidate_store_cache(M.store_key, store_id)
         return {"success": True, "message": "Product deleted successfully."}
 
     # ------------------------------------------------------------------
@@ -953,6 +993,7 @@ class StoreModuleService:
             db.add(bi)
 
         db.commit()
+        StoreModuleService._invalidate_store_cache(M.store_key, store.id)
         return StoreModuleService.get_bill_detail(db, M, store.id, bill.id)
 
     @staticmethod
@@ -1007,16 +1048,23 @@ class StoreModuleService:
         page: int = 1,
         limit: int = 50,
     ) -> Tuple[List[Dict[str, Any]], int]:
+        cache_key = f"v1:{M.store_key}:{store_id}:bills:{customer_id or ''}:{customer_type or ''}:{payment_status or ''}:{search or ''}:{sort_order}:{page}:{limit}"
+        cached = redis_client.get_json(cache_key)
+        if cached is not None:
+            return cached["items"], cached["total"]
+
         bills, total, cust_map, items_map = StoreQueries.list_bills(
             db, M, store_id,
             customer_id=customer_id, customer_type=customer_type,
             payment_status=payment_status, search=search,
             sort_order=sort_order, page=page, limit=limit,
         )
-        return [
+        items = [
             StoreModuleService._serialize_bill(b, cust_map.get(b.customer_id), items_map.get(b.id, []))
             for b in bills
-        ], total
+        ]
+        redis_client.set_json(cache_key, {"items": items, "total": total}, expire=60)
+        return items, total
 
     @staticmethod
     def get_bill_detail(db: Session, M: StoreModelsBundle, store_id: int, bill_id: int) -> Dict[str, Any]:
@@ -1129,6 +1177,7 @@ class StoreModuleService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bill not found.")
         b.is_deleted = True
         db.commit()
+        StoreModuleService._invalidate_store_cache(M.store_key, store_id)
         return {"success": True, "message": "Bill deleted successfully."}
 
     # ------------------------------------------------------------------

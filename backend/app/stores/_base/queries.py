@@ -65,20 +65,28 @@ class StoreQueries:
             M.Bill.is_deleted == False,
         ).first()
 
-        total_customers = db.query(func.count(M.Customer.id)).filter(
+        # Combine 4 scalar count/sum subqueries into 1 single DB roundtrip
+        sub_cust = db.query(func.count(M.Customer.id)).filter(
             M.Customer.store_id == store_id,
             M.Customer.is_deleted == False,
-        ).scalar() or 0
-
-        total_suppliers = db.query(func.count(M.Supplier.id)).filter(
+        ).scalar_subquery()
+        sub_supp = db.query(func.count(M.Supplier.id)).filter(
             M.Supplier.store_id == store_id,
             M.Supplier.is_deleted == False,
-        ).scalar() or 0
-
-        total_products = db.query(func.count(M.Product.id)).filter(
+        ).scalar_subquery()
+        sub_prod = db.query(func.count(M.Product.id)).filter(
             M.Product.store_id == store_id,
             M.Product.is_deleted == False,
-        ).scalar() or 0
+        ).scalar_subquery()
+        sub_exp = db.query(func.coalesce(func.sum(M.Expense.amount), 0.0)).filter(
+            M.Expense.store_id == store_id,
+            M.Expense.is_deleted == False,
+        ).scalar_subquery()
+        counts_row = db.query(sub_cust, sub_supp, sub_prod, sub_exp).first()
+        total_customers = (counts_row[0] or 0) if counts_row else 0
+        total_suppliers = (counts_row[1] or 0) if counts_row else 0
+        total_products = (counts_row[2] or 0) if counts_row else 0
+        total_expenses = float(counts_row[3] or 0.0) if counts_row else 0.0
 
         low_stock_rows = db.query(M.Product).filter(
             M.Product.store_id == store_id,
@@ -96,11 +104,6 @@ class StoreQueries:
             M.ProductBatch.remaining_qty > 0,
             M.ProductBatch.is_deleted == False,
         ).order_by(M.ProductBatch.expiry_date.asc()).limit(20).all()
-
-        total_expenses = db.query(func.coalesce(func.sum(M.Expense.amount), 0.0)).filter(
-            M.Expense.store_id == store_id,
-            M.Expense.is_deleted == False,
-        ).scalar() or 0.0
 
         return {
             "total_bills_count": int(bill_agg[0] or 0) if bill_agg else 0,
@@ -168,11 +171,11 @@ class StoreQueries:
                 )
             )
 
-        total = query.count()
         sort_col = getattr(M.Customer, sort_by, M.Customer.id)
         order_fn = asc if str(sort_order).lower() == "asc" else desc
         offset = (max(page, 1) - 1) * limit
         rows = query.order_by(order_fn(sort_col)).offset(offset).limit(limit).all()
+        total = len(rows) if (page == 1 and len(rows) < limit) else query.count()
 
         agg_map: Dict[int, Dict[str, Any]] = {}
         cids = [c.id for c in rows]
@@ -402,11 +405,11 @@ class StoreQueries:
             ).distinct().subquery()
             query = query.filter(M.Product.id.in_(exp_subq))
 
-        total = query.count()
         sort_col = getattr(M.Product, sort_by, M.Product.created_at)
         order_fn = asc if str(sort_order).lower() == "asc" else desc
         offset = (max(page, 1) - 1) * limit
         products = query.order_by(order_fn(sort_col)).offset(offset).limit(limit).all()
+        total = len(products) if (page == 1 and len(products) < limit) else query.count()
 
         supplier_map: Dict[int, str] = {}
         sids = [p.supplier_id for p in products if p.supplier_id]
@@ -500,10 +503,10 @@ class StoreQueries:
                 )
             )
 
-        total = query.count()
         order_fn = asc if str(sort_order).lower() == "asc" else desc
         offset = (max(page, 1) - 1) * limit
         bills = query.order_by(order_fn(M.Bill.id)).offset(offset).limit(limit).all()
+        total = len(bills) if (page == 1 and len(bills) < limit) else query.count()
 
         cids = list({b.customer_id for b in bills if b.customer_id})
         cust_map = {}

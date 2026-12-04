@@ -3,7 +3,7 @@
  */
 import { Platform } from 'react-native';
 
-export const PRODUCTION_API_URL = 'https://nexora-mart-i996.onrender.com/api';
+export const PRODUCTION_API_URL = 'https://tulsi-mart-20.vercel.app/api';
 const ENV_API_BASE_URL =
   (typeof process !== 'undefined' && process.env && (process.env.API_BASE_URL || process.env.BACKEND_URL))
     ? String(process.env.API_BASE_URL || `${process.env.BACKEND_URL}/api`).trim().replace(/\/+$/, '')

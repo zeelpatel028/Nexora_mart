@@ -13,6 +13,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/types';
 import { useTheme } from '../grocery_components/hooks/useTheme';
+import { usePermission } from '../../../hooks/usePermission';
 import { productService } from '../grocery_components/services';
 import { Product } from '../../../api/types';
 import AppHeader from '../grocery_components/components/layout/AppHeader';
@@ -35,6 +36,7 @@ export const ProductDetailScreen: React.FC = () => {
   const route = useRoute<ProductDetailRouteProp>();
   const { productId } = route.params;
   const { colors, brandColors, isDark } = useTheme();
+  const { canUpdate, canDelete } = usePermission('products');
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -317,23 +319,27 @@ export const ProductDetailScreen: React.FC = () => {
         )}
 
         {/* Prominent Edit Product Button */}
-        <View style={styles.actionBtnRow}>
-          <AppButton
-            title="Edit Product"
-            variant="primary"
-            style={{ flex: 1 }}
-            onPress={() => navigation.navigate('EditProduct', { productId: product.id })}
-          />
-        </View>
+        {canUpdate && (
+          <View style={styles.actionBtnRow}>
+            <AppButton
+              title="Edit Product"
+              variant="primary"
+              style={{ flex: 1 }}
+              onPress={() => navigation.navigate('EditProduct', { productId: product.id })}
+            />
+          </View>
+        )}
 
         {/* Deactivate Button */}
-        <AppButton
-          title="Delete Product"
-          variant="danger"
-          loading={deleting}
-          onPress={handleDelete}
-          style={{ marginTop: 8 }}
-        />
+        {canDelete && (
+          <AppButton
+            title="Delete Product"
+            variant="danger"
+            loading={deleting}
+            onPress={handleDelete}
+            style={{ marginTop: 8 }}
+          />
+        )}
       </ScrollView>
     </View>
   );

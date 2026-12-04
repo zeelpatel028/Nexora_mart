@@ -7,6 +7,7 @@ import productService from '../services/productService';
 import { DashboardSummary, SalesAnalytics, Sale, Product } from '../../../../api/types';
 import { ChartDataPoint } from '../components/charts/SalesBarChart';
 import { formatCurrency } from '../utils/formatters';
+import { useAuth } from '../../../../navigation/context/AuthContext';
 
 export type TimeframeOption = 'Day' | 'Week' | 'Month' | 'Year';
 
@@ -33,6 +34,7 @@ const getTimeframeDays = (tf: TimeframeOption): number => {
 };
 
 export function useDashboardData() {
+  const { isOwner } = useAuth();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [salesAnalytics, setSalesAnalytics] = useState<SalesAnalytics | null>(null);
   const [recentSales, setRecentSales] = useState<Sale[]>([]);
@@ -65,6 +67,7 @@ export function useDashboardData() {
       const safeProducts = Array.isArray(productsRes) ? productsRes : [];
 
       if (
+        isOwner &&
         sumRes &&
         !demoSeedAttemptedRef.current &&
         Number((sumRes as any).total_bills_count ?? sumRes.total_orders ?? 0) === 0 &&

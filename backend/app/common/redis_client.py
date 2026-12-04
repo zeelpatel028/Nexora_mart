@@ -1,7 +1,9 @@
 import json
 import logging
+import threading
 import time
 import fnmatch
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional, Any, Dict, Tuple
 try:
     import redis
@@ -90,8 +92,11 @@ class RedisManager:
         self._client: Optional[redis.Redis] = None
         self._is_connected: bool = False
         self._last_failure_time: float = 0.0
-        self._cooldown_seconds: float = 30.0
+        self._cooldown_seconds: float = 300.0
+        self._lock = threading.Lock()
         self._memory_cache = InMemoryTTLCache()
+        self._invalidation_seq: int = 0
+        self._bg_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="redis-bg")
 
     def get_client(self) -> Optional[Any]:
         if redis is None or not settings.REDIS_ENABLED or not settings.REDIS_URL:
@@ -106,31 +111,39 @@ class RedisManager:
         if (now - self._last_failure_time) < self._cooldown_seconds:
             return None
 
-        try:
-            url = settings.REDIS_URL
-            # Automatically enforce TLS (rediss://) for cloud endpoints
-            if ("upstash.io" in url or "aivencloud.com" in url) and url.startswith("redis://"):
-                url = url.replace("redis://", "rediss://", 1)
+        with self._lock:
+            if self._client is not None and self._is_connected:
+                return self._client
+            now = time.time()
+            if (now - self._last_failure_time) < self._cooldown_seconds:
+                return None
 
-            # Fast 1.5s socket timeout
-            self._client = redis.from_url(
-                url,
-                decode_responses=True,
-                socket_connect_timeout=1.5,
-                socket_timeout=1.5,
-                retry_on_timeout=False
-            )
-            self._client.ping()
-            self._is_connected = True
-            safe_url = url.split('@')[-1] if '@' in url else url
-            logger.info(f"Connected to Redis host at {safe_url}")
-            return self._client
-        except Exception as e:
-            self._client = None
-            self._is_connected = False
-            self._last_failure_time = time.time()
-            logger.info(f"Redis unavailable ({e}), using high-speed in-memory cache mirror.")
-            return None
+            try:
+                url = settings.REDIS_URL
+                # Automatically enforce TLS (rediss://) for cloud endpoints
+                if ("upstash.io" in url or "aivencloud.com" in url) and url.startswith("redis://"):
+                    url = url.replace("redis://", "rediss://", 1)
+
+                # Use fast connect/socket timeouts + health check for TLS cloud Redis
+                self._client = redis.from_url(
+                    url,
+                    decode_responses=True,
+                    socket_connect_timeout=1.0,
+                    socket_timeout=1.5,
+                    health_check_interval=30,
+                    retry_on_timeout=False
+                )
+                self._client.ping()
+                self._is_connected = True
+                safe_url = url.split('@')[-1] if '@' in url else url
+                logger.info(f"Connected to Redis host at {safe_url}")
+                return self._client
+            except Exception as e:
+                self._client = None
+                self._is_connected = False
+                self._last_failure_time = time.time()
+                logger.info(f"Redis unavailable ({e}), using high-speed in-memory cache mirror.")
+                return None
 
     def is_connected(self) -> bool:
         client = self.get_client()
@@ -159,15 +172,22 @@ class RedisManager:
         }
 
     def get(self, key: str) -> Optional[str]:
+        # L1 fast in-memory cache check avoids repeated cloud TLS roundtrips
+        mem_val = self._memory_cache.get(key)
+        if mem_val is not None:
+            return mem_val
         client = self.get_client()
         if client:
             try:
-                return client.get(key)
+                val = client.get(key)
+                if val is not None:
+                    self._memory_cache.set(key, val, expire=30)
+                return val
             except Exception as e:
                 logger.warning(f"Redis get failed for key '{key}': {e}. Using memory cache.")
                 self._is_connected = False
                 self._last_failure_time = time.time()
-        return self._memory_cache.get(key)
+        return None
 
     def set(self, key: str, value: str, expire: Optional[int] = None) -> bool:
         ttl = expire if expire is not None else settings.REDIS_CACHE_TTL_SECONDS
@@ -194,7 +214,24 @@ class RedisManager:
     def set_json(self, key: str, value: Any, expire: Optional[int] = None) -> bool:
         try:
             raw = json.dumps(value)
-            return self.set(key, raw, expire=expire)
+            ttl = expire if expire is not None else settings.REDIS_CACHE_TTL_SECONDS
+            self._memory_cache.set(key, raw, expire=ttl)
+            client = self.get_client()
+            if client:
+                seq = self._invalidation_seq
+
+                def _bg_set():
+                    if self._invalidation_seq != seq:
+                        return
+                    try:
+                        client.set(key, raw, ex=ttl)
+                    except Exception as exc:
+                        logger.warning(f"Redis set failed for key '{key}': {exc}")
+                        self._is_connected = False
+                        self._last_failure_time = time.time()
+
+                self._bg_executor.submit(_bg_set)
+            return True
         except Exception as e:
             logger.warning(f"Redis serialization failed for key '{key}': {e}")
             return False
@@ -202,6 +239,7 @@ class RedisManager:
     def delete(self, *keys: str) -> bool:
         if not keys:
             return False
+        self._invalidation_seq += 1
         self._memory_cache.delete(*keys)
         client = self.get_client()
         if client:
@@ -214,6 +252,7 @@ class RedisManager:
         return True
 
     def delete_pattern(self, pattern: str) -> int:
+        self._invalidation_seq += 1
         mem_count = self._memory_cache.delete_pattern(pattern)
         client = self.get_client()
         if client:

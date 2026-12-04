@@ -32,7 +32,7 @@ class ApiClient {
   private async initBaseUrl() {
     try {
       const customUrl = await storage.getCustomApiUrl();
-      if (customUrl) {
+      if (customUrl && !customUrl.includes('nexora-mart-i996.onrender.com')) {
         this.setBaseUrl(customUrl);
       }
     } catch {

@@ -5,7 +5,8 @@ from sqlalchemy import or_
 from fastapi import HTTPException, status
 from .models import GroceryBill, GroceryBillItem, GroceryInvoice
 from .schemas import MakeBillRequest
-from .cache import invalidate_billing_cache
+from .cache import invalidate_billing_cache, CACHE_TTL
+from app.common.redis_client import redis_client
 from ..grocery_product.models import GroceryProduct, GroceryProductBatch, GroceryStockMovement
 from ..grocery_khata_customer.models import GroceryCustomer
 from ..grocery_finance.models import GroceryPayment
@@ -240,6 +241,13 @@ class GroceryBillingService:
         start_date: Optional[str] = None,
         end_date: Optional[str] = None,
     ) -> Tuple[List[dict], int]:
+        is_default_list = not any([customer_id, payment_status, search, date, start_date, end_date])
+        inv_cache_key = f"grocery:bills:{store_id}:list:{page}:{limit}"
+        if is_default_list:
+            cached = redis_client.get_json(inv_cache_key)
+            if cached:
+                return cached["items"], cached["total"]
+
         query = db.query(GroceryBill).filter(
             GroceryBill.store_id == store_id,
             GroceryBill.is_deleted == False
@@ -290,7 +298,6 @@ class GroceryBillingService:
                 search_clauses.append(GroceryBill.customer_id.in_(matching_cids))
             query = query.filter(or_(*search_clauses))
 
-        total = query.count()
         offset = (max(page, 1) - 1) * limit
         bills = (
             query.options(selectinload(GroceryBill.items))
@@ -299,6 +306,7 @@ class GroceryBillingService:
             .limit(limit)
             .all()
         )
+        total = len(bills) if (page == 1 and len(bills) < limit) else query.count()
 
         cust_ids = list({b.customer_id for b in bills if b.customer_id})
         cust_map = {}
@@ -364,6 +372,9 @@ class GroceryBillingService:
                 "created_at": str(b.created_at),
                 "items": items_payload,
             })
+
+        if is_default_list:
+            redis_client.set_json(inv_cache_key, {"items": results, "total": total}, expire=CACHE_TTL)
 
         return results, total
 

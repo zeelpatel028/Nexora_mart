@@ -23,9 +23,10 @@ class GroceryProductService:
         low_stock_only: bool = False,
         expiring_only: bool = False,
         page: int = 1,
-        limit: int = 50
+        limit: int = 50,
+        in_stock_only: bool = False,
     ) -> Tuple[List[dict], int]:
-        cache_key = f"{search or ''}:{low_stock_only}:{expiring_only}:{page}:{limit}"
+        cache_key = f"{search or ''}:{low_stock_only}:{expiring_only}:{in_stock_only}:{page}:{limit}"
         cached = get_cached_products(store_id, cache_key)
         if cached:
             return cached["items"], cached["total"]
@@ -50,6 +51,9 @@ class GroceryProductService:
                 GroceryProduct.available_stock <= GroceryProduct.low_stock_qty
             )
 
+        if in_stock_only:
+            query = query.filter(GroceryProduct.available_stock > 0)
+
         now = datetime.datetime.now(datetime.timezone.utc)
         if expiring_only:
             thirty_days = now + datetime.timedelta(days=30)
@@ -62,9 +66,9 @@ class GroceryProductService:
             ).distinct().subquery()
             query = query.filter(GroceryProduct.id.in_(expiring_pids))
 
-        total = query.count()
         offset = (max(page, 1) - 1) * limit
         products = query.order_by(GroceryProduct.id.desc()).offset(offset).limit(limit).all()
+        total = len(products) if (page == 1 and len(products) < limit) else query.count()
 
         # Fetch supplier names and expired batch flags in batch queries
         supplier_ids = [p.supplier_id for p in products if p.supplier_id]

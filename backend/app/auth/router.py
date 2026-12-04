@@ -7,6 +7,7 @@ from ..common.security import decode_access_token
 from ..database.connection import get_db
 from ..models.user import User
 from app.common.rate_limiter import RateLimiterService
+from app.common.redis_client import redis_client
 from app.stores._platform.store_service import StoreService
 from .dependencies import get_current_user, security_scheme
 from .schemas import (
@@ -145,8 +146,17 @@ def get_me(
     current_user: User = Depends(get_current_user),
 ):
     """Get authenticated merchant profile details and current store context."""
+    cache_key = f"tulsimart:auth:me:{current_user.id}"
+    cached = redis_client.get_json(cache_key)
+    if cached is not None:
+        return cached
     store = StoreService.get_user_store(db, current_user)
-    return AuthController.format_user_response(current_user, store)
+    res = AuthController.format_user_response(current_user, store, db=db)
+    try:
+        redis_client.set_json(cache_key, res.model_dump(mode="json"), expire=60)
+    except Exception:
+        pass
+    return res
 
 
 @router.put("/me", response_model=UserResponse)
@@ -157,6 +167,7 @@ def update_profile(
     current_user: User = Depends(get_current_user),
 ):
     """Update personal profile, contact information, or account password."""
+    redis_client.delete(f"tulsimart:auth:me:{current_user.id}")
     return AuthController.update_profile(db, current_user, request_data)
 
 

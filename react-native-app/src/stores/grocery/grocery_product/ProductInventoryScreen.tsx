@@ -17,6 +17,7 @@ import { useFocusEffect } from '../grocery_components/hooks/useFocusEffect';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/types';
 import { useTheme } from '../grocery_components/hooks/useTheme';
+import { usePermission } from '../../../hooks/usePermission';
 import { productService, categoryService } from '../grocery_components/services';
 import { Product, Category } from '../../../api/types';
 import AppHeader from '../grocery_components/components/layout/AppHeader';
@@ -42,6 +43,7 @@ export const ProductInventoryScreen: React.FC = () => {
   const route = useRoute<any>();
   const showBack = route.name === 'Inventory' || route.name === 'ProductList';
   const { colors, brandColors, isDark } = useTheme();
+  const { canAdd, canUpdate } = usePermission('products');
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -208,22 +210,24 @@ export const ProductInventoryScreen: React.FC = () => {
                   variant={isOut ? 'danger' : isLowStock ? 'warning' : 'success'}
                 />
 
-                <TouchableOpacity
-                  style={[
-                    styles.editIconBtn,
-                    {
-                      backgroundColor: isDark ? '#261C16' : '#FFF3E0',
-                      borderColor: brandColors.primary,
-                    },
-                  ]}
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    navigation.navigate('EditProduct', { productId: item.id });
-                  }}
-                  accessibilityLabel="Edit Product"
-                >
-                  <EditIcon size={14} color={brandColors.primary} />
-                </TouchableOpacity>
+                {canUpdate && (
+                  <TouchableOpacity
+                    style={[
+                      styles.editIconBtn,
+                      {
+                        backgroundColor: isDark ? '#261C16' : '#FFF3E0',
+                        borderColor: brandColors.primary,
+                      },
+                    ]}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      navigation.navigate('EditProduct', { productId: item.id });
+                    }}
+                    accessibilityLabel="Edit Product"
+                  >
+                    <EditIcon size={14} color={brandColors.primary} />
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           </View>
@@ -238,22 +242,24 @@ export const ProductInventoryScreen: React.FC = () => {
         title="Product & Inventory"
         showBack={showBack}
         rightAction={
-          <TouchableOpacity
-            onPress={() => navigation.navigate('AddProduct', { categoryId: selectedCatId })}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: brandColors.primaryOrange,
-              paddingVertical: 6,
-              paddingHorizontal: 12,
-              borderRadius: 10,
-              gap: 4,
-            }}
-            activeOpacity={0.8}
-          >
-            <PlusIcon size={16} color="#FFFFFF" strokeWidth={2.5} />
-            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Add</Text>
-          </TouchableOpacity>
+          canAdd ? (
+            <TouchableOpacity
+              onPress={() => navigation.navigate('AddProduct', { categoryId: selectedCatId })}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: brandColors.primaryOrange,
+                paddingVertical: 6,
+                paddingHorizontal: 12,
+                borderRadius: 10,
+                gap: 4,
+              }}
+              activeOpacity={0.8}
+            >
+              <PlusIcon size={16} color="#FFFFFF" strokeWidth={2.5} />
+              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Add</Text>
+            </TouchableOpacity>
+          ) : undefined
         }
       />
 
@@ -405,8 +411,8 @@ export const ProductInventoryScreen: React.FC = () => {
               ? `No products match "${search}".`
               : 'Add your first product to begin tracking inventory.'
           }
-          actionTitle={loadError ? 'Retry' : 'Add New Product'}
-          onAction={() => (loadError ? onRefresh() : navigation.navigate('AddProduct', { categoryId: selectedCatId }))}
+          actionTitle={loadError ? 'Retry' : canAdd ? 'Add New Product' : undefined}
+          onAction={() => (loadError ? onRefresh() : canAdd ? navigation.navigate('AddProduct', { categoryId: selectedCatId }) : undefined)}
         />
       ) : (
         <FlatList
