@@ -3,7 +3,7 @@ Grocery Prefix and ID Counter Models
 """
 import datetime
 from sqlalchemy import Column, Integer, String, DateTime, Boolean, ForeignKey, UniqueConstraint
-from app.database.connection import Base
+from app.stores._platform.database import Base
 
 
 class GroceryPrefix(Base):

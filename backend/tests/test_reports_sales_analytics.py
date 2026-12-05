@@ -6,12 +6,12 @@ backend_dir = Path(__file__).resolve().parent.parent
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
-from app.database.connection import SessionLocal
-from app.models.user import User
-from app.models.store import Store
-from app.models.invoice import Invoice
-from app.common.cache import CacheService
-from app.common.security import get_password_hash
+from app.stores._platform.database import SessionLocal
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
+from app.stores._legacy.models.invoice_model import Invoice
+from app.stores._platform.cache import CacheService
+from app.auth.security import get_password_hash
 from app.stores._legacy.routes.report_routes import get_sales_analytics as route_get_sales_analytics
 from app.stores._legacy.routes.report_routes import get_analytics_overview as route_get_analytics_overview
 

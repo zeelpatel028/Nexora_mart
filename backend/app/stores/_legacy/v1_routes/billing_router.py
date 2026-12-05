@@ -6,12 +6,12 @@ from app.auth.dependencies import (
     get_current_user,
     get_current_store,
 )
-from app.models.user import User
-from app.models.store import Store
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
 from app.stores._legacy.schemas.invoice_schema import InvoiceCreate, InvoiceResponse
 from app.stores._legacy.services.billing_service import BillingService
 from app.stores._legacy.services.sale_service import SaleService
-from app.common.pdf import generate_invoice_pdf
+from app.stores._base.pdf import generate_invoice_pdf
 
 router = APIRouter(prefix="/billing", tags=["Billing & Invoices"])
 

@@ -3,7 +3,7 @@ Consolidated Redis Cache Helpers for the Grocery Store Module.
 """
 import json
 from typing import Dict, List, Optional
-from app.common.redis_client import redis_client
+from app.stores._platform.redis_client import redis_client
 
 CACHE_TTL = 1800
 SETTINGS_CACHE_TTL = 3600

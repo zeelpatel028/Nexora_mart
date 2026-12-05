@@ -2,12 +2,12 @@ import datetime
 from typing import List, Optional, Tuple
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from app.models.purchase import Purchase, PurchaseItem
-from app.models.product import Product, ProductVariant
-from app.models.inventory import Inventory, StockMovement
-from app.models.partner import Supplier
-from app.models.store import Store
-from app.models.user import User
+from app.stores._legacy.models.purchase_model import Purchase, PurchaseItem
+from app.stores._legacy.models.product_model import Product, ProductVariant
+from app.stores._legacy.models.inventory_model import Inventory, StockMovement
+from app.stores._legacy.models.partner_model import Supplier
+from app.stores._platform.store_model import Store
+from app.auth.user_model import User
 from app.stores._legacy.schemas.purchase_schema import PurchaseCreate
 
 class PurchaseService:

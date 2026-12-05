@@ -7,12 +7,12 @@ from typing import Any, Dict, List, Optional, Tuple
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from ...common.utils import compute_gst_breakdown, utc_now
-from ...common.redis_client import redis_client
-from ...models.store import Store, StoreInvoicePreference
+from app.stores._base.utils import compute_gst_breakdown, utc_now
+from app.stores._platform.redis_client import redis_client
+from app.stores._platform.store_model import Store, StoreInvoicePreference
 from app.stores._base.strategy_registry import StoreTypeRegistry
-from app.common.id_generator import DEFAULT_PREFIXES, get_store_code
-from app.common.pdf import (
+from app.stores._base.id_generator import DEFAULT_PREFIXES, get_store_code
+from app.stores._base.pdf import (
     _generate_fallback_pdf_statement,
     generate_invoice_pdf,
     generate_khata_statement_pdf,
@@ -887,7 +887,7 @@ class StoreModuleService:
             legacy_inv = None
 
             if not prod and str(item_in.product_id).isdigit():
-                from ...models.product import Product as LegacyProduct, ProductInventory
+                from app.stores._legacy.models.product_model import Product as LegacyProduct, ProductInventory
                 legacy_prod = db.query(LegacyProduct).filter(
                     LegacyProduct.id == int(item_in.product_id),
                     LegacyProduct.store_id == store.id,

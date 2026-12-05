@@ -6,12 +6,12 @@ _BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(_BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(_BACKEND_DIR))
 
-from app.database.connection import SessionLocal
-from app.models.user import User
-from app.models.store import Store
-from app.models.product import Product
-from app.common.cache import CacheService
-from app.common.rate_limiter import RateLimiterService
+from app.stores._platform.database import SessionLocal
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
+from app.stores._legacy.models.product_model import Product
+from app.stores._platform.cache import CacheService
+from app.auth.rate_limiter import RateLimiterService
 from app.stores._legacy.routes.cart_routes import (
     CartItemPayload,
     add_or_update_cart_item,
@@ -40,7 +40,7 @@ def test_cart_and_caching():
             if existing:
                 db.delete(existing)
                 db.commit()
-            from app.models.store_type import StoreType
+            from app.stores._platform.store_type_model import StoreType
             from app.auth.schemas import UserRegisterRequest
             from app.auth.service import AuthService
             st = db.query(StoreType).filter(StoreType.code == "grocery").first()
@@ -69,7 +69,7 @@ def test_cart_and_caching():
             )
             db.add(prod)
             db.flush()
-            from app.models.product import ProductPricing
+            from app.stores._legacy.models.product_model import ProductPricing
             pricing = ProductPricing(
                 store_id=store.id,
                 product_id=prod.id,

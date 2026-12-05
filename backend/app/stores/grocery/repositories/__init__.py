@@ -13,6 +13,7 @@ from .grocery_product_repository import GroceryProductRepository
 from .grocery_supplier_repository import GrocerySupplierRepository
 from .grocery_customer_repository import GroceryCustomerRepository
 from .grocery_bill_repository import GroceryBillRepository
+from .employee_repository import EmployeeRepository
 
 __all__ = [
     "GroceryHomeQueries",
@@ -27,4 +28,5 @@ __all__ = [
     "GrocerySupplierRepository",
     "GroceryCustomerRepository",
     "GroceryBillRepository",
+    "EmployeeRepository",
 ]

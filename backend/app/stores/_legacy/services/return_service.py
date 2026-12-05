@@ -3,16 +3,16 @@ from decimal import Decimal
 from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from app.models.return_order import (
+from app.stores._legacy.models.return_order_model import (
     Return,
     ReturnItem,
     Refund,
 )
-from app.models.invoice import Invoice, InvoiceItem
-from app.models.product import Product
-from app.models.inventory import ProductStock, StockAdjustment
-from app.models.store import Store, DocumentSequence
-from app.models.user import User
+from app.stores._legacy.models.invoice_model import Invoice, InvoiceItem
+from app.stores._legacy.models.product_model import Product
+from app.stores._legacy.models.inventory_model import ProductStock, StockAdjustment
+from app.stores._platform.store_model import Store, DocumentSequence
+from app.auth.user_model import User
 
 class ReturnService:
     @staticmethod
@@ -218,7 +218,7 @@ class ReturnService:
 
         # Invalidate dashboard summary and sales analytics caches
         try:
-            from app.common.cache import CacheService
+            from app.stores._platform.cache import CacheService
             CacheService.invalidate_dashboard_summary(store.id)
             CacheService.invalidate_sales_analytics(store.id)
         except Exception:

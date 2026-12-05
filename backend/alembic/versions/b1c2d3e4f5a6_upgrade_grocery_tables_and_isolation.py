@@ -315,11 +315,11 @@ def upgrade() -> None:
         _add_column_if_missing(insp, "grocery_bills", sa.Column("idempotency_key", sa.String(120), nullable=True))
 
     # 2. Ensure new parent/standalone grocery_* tables exist BEFORE altering/linking child tables
-    from app.models import (  # noqa: F401
+    from app.stores.grocery.models import (  # noqa: F401
         GroceryStorePrefix,
         GroceryOrder,
         GroceryOrderItem,
-        GroceryBillInvoice,
+        GroceryInvoice as GroceryBillInvoice,
         GroceryExpense,
         GroceryPayment,
         GroceryReturn,

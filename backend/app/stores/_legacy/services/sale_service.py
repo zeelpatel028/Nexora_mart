@@ -2,13 +2,13 @@ import datetime
 from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload, selectinload
-from app.models.invoice import Invoice, InvoiceItem
-from app.models.product import Product
-from app.models.inventory import ProductStock, StockAdjustment
-from app.models.partner import Customer, DebitCustomer
-from app.models.finance import Payment
-from app.models.store import Store, DocumentSequence
-from app.models.user import User
+from app.stores._legacy.models.invoice_model import Invoice, InvoiceItem
+from app.stores._legacy.models.product_model import Product
+from app.stores._legacy.models.inventory_model import ProductStock, StockAdjustment
+from app.stores._legacy.models.partner_model import Customer, DebitCustomer
+from app.stores._legacy.models.finance_model import Payment
+from app.stores._platform.store_model import Store, DocumentSequence
+from app.auth.user_model import User
 from app.stores._legacy.schemas.sale_schema import SaleCreate
 from app.stores._base.category_rules import CategoryRuleRegistry
 
@@ -379,7 +379,7 @@ class SaleService:
 
         # Invalidate dashboard summary and sales analytics caches
         try:
-            from app.common.cache import CacheService
+            from app.stores._platform.cache import CacheService
             CacheService.invalidate_dashboard_summary(store.id)
             CacheService.invalidate_sales_analytics(store.id)
         except Exception:

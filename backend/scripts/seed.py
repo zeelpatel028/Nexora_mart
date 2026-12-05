@@ -17,13 +17,15 @@ _BACKEND_DIR = _SCRIPTS_DIR.parent
 if str(_BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(_BACKEND_DIR))
 
-from app.config.database import Base, engine, SessionLocal
-import app.models  # Ensure all core models (Store, User, etc.) are in metadata
-from app.models.store import Store
+from app.stores._platform.database import Base, engine, SessionLocal
+from app.stores._base.models_registry import register_all_models
+
+register_all_models()
+from app.stores._platform.store_model import Store
 from app.stores.grocery.models.grocery_lookup_model import GroceryGSTRate, GroceryUnit
 from app.stores.grocery.models.grocery_prefix_model import GroceryPrefix, GroceryIdCounter
 from app.stores.grocery.models.grocery_setting_model import GrocerySetting
-from app.utils.id_generator import DEFAULT_PREFIXES
+from app.stores._base.id_generator import DEFAULT_PREFIXES
 
 STANDARD_GST_RATES = [0.0, 5.0, 12.0, 18.0, 28.0]
 

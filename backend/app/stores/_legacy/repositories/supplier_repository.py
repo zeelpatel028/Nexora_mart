@@ -1,7 +1,7 @@
 from typing import List, Optional, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
-from app.models.partner import Supplier
+from app.stores._legacy.models.partner_model import Supplier
 
 class SupplierRepository:
     @staticmethod

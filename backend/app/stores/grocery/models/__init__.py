@@ -15,6 +15,12 @@ from .grocery_bill_model import GroceryBill, GroceryBillItem, GroceryInvoice
 from .grocery_finance_model import GroceryExpense, GroceryPayment
 from .grocery_return_model import GroceryReturn, GroceryRefund
 from .grocery_employee_model import GroceryEmployee
+from .employee_model import (
+    Employee,
+    EmployeePermission,
+    EmployeeSalary,
+    EmployeeLeave,
+)
 from .grocery_lookup_model import GroceryGSTRate, GroceryUnit
 
 __all__ = [
@@ -40,6 +46,10 @@ __all__ = [
     "GroceryReturn",
     "GroceryRefund",
     "GroceryEmployee",
+    "Employee",
+    "EmployeePermission",
+    "EmployeeSalary",
+    "EmployeeLeave",
     "GroceryGSTRate",
     "GroceryUnit",
 ]

@@ -6,11 +6,11 @@ backend_path = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if backend_path not in sys.path:
     sys.path.insert(0, backend_path)
 
-from app.database import get_db, SessionLocal
-from app.models.user import User
-from app.models.store import Store
-from app.models.category import Category
-from app.models.product import Product, ProductAlert, ProductClothingDetail, ProductGroceryDetail
+from app.stores._platform.database import get_db, SessionLocal
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
+from app.stores._base.category_model import Category
+from app.stores._legacy.models.product_model import Product, ProductAlert, ProductClothingDetail, ProductGroceryDetail
 from app.schemas.product_schema import ProductCreate, ProductUpdate
 from app.services.product_service import ProductService
 from app.middleware.store_auth import StoreContext

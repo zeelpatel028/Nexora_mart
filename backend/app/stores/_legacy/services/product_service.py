@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import or_, and_, desc, asc, func
 
-from app.models.product import (
+from app.stores._legacy.models.product_model import (
     Product,
     ProductPricing,
     ProductInventory,
@@ -28,13 +28,13 @@ from app.models.product import (
     StoreTypeFieldOption,
     Unit,
 )
-from app.models.category import Category
-from app.models.brand import Brand
-from app.models.store import Store
-from app.models.store_type import StoreType
-from app.models.store_setting import StoreSetting
+from app.stores._base.category_model import Category
+from app.stores._base.brand_model import Brand
+from app.stores._platform.store_model import Store
+from app.stores._platform.store_type_model import StoreType
+from app.stores._platform.store_setting_model import StoreSetting
 from app.auth.dependencies import StoreContext
-from app.common.cache import CacheService
+from app.stores._platform.cache import CacheService
 from app.stores._legacy.schemas.product_schema import (
     ProductCreate,
     ProductUpdate,

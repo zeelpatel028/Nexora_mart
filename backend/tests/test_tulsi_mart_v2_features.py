@@ -7,16 +7,16 @@ backend_dir = Path(__file__).resolve().parent.parent
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
-from app.database.connection import Base, engine, SessionLocal
-from app.models.user import User
-from app.models.store import Store
-from app.models.product import Product
-from app.models.partner import Customer, Supplier
-from app.models.store_prefix import StorePrefix
-from app.models.invoice import Invoice
-from app.models.purchase import Purchase
-from app.models.ledger import CustomerLedger, SupplierLedger
-from app.common.security import get_password_hash
+from app.stores._platform.database import Base, engine, SessionLocal
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
+from app.stores._legacy.models.product_model import Product
+from app.stores._legacy.models.partner_model import Customer, Supplier
+from app.stores._platform.store_prefix_model import StorePrefix
+from app.stores._legacy.models.invoice_model import Invoice
+from app.stores._legacy.models.purchase_model import Purchase
+from app.stores._legacy.models.ledger_model import CustomerLedger, SupplierLedger
+from app.auth.security import get_password_hash
 from app.stores._legacy.services.prefix_service import PrefixService
 from app.stores._legacy.services.order_service import OrderService
 from app.stores._legacy.services.billing_service import BillingService

@@ -16,9 +16,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import inspect
 
 from app.main import app, initialize_database
-from app.database.connection import engine, SessionLocal
-from app.models.store_type import StoreType
-from app.common.rate_limiter import RateLimiterService
+from app.stores._platform.database import engine, SessionLocal
+from app.stores._platform.store_type_model import StoreType
+from app.auth.rate_limiter import RateLimiterService
 
 ALL_8_STORES = [
     ("grocery", "Grocery Store", {"net_weight": "1kg"}),

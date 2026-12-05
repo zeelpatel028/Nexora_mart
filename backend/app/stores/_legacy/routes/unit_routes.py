@@ -2,10 +2,10 @@ from typing import List
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_user
-from app.models.user import User
-from app.models.unit import Unit
+from app.auth.user_model import User
+from app.stores._base.unit_model import Unit
 from app.stores._legacy.schemas.unit_schema import UnitResponse
 from app.stores._platform.store_service import StoreService
 

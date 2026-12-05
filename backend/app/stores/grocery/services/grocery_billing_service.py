@@ -3,9 +3,9 @@ from typing import Optional, List, Tuple
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import or_
 from fastapi import HTTPException, status
-from app.common.redis_client import redis_client
-from app.common.pdf import generate_invoice_pdf
-from app.models.store import Store, StoreInvoicePreference
+from app.stores._platform.redis_client import redis_client
+from app.stores._base.pdf import generate_invoice_pdf
+from app.stores._platform.store_model import Store, StoreInvoicePreference
 from ..models.grocery_bill_model import GroceryBill, GroceryBillItem, GroceryInvoice
 from ..models.grocery_product_model import GroceryProduct, GroceryProductBatch, GroceryStockMovement
 from ..models.grocery_customer_model import GroceryCustomer

@@ -1,7 +1,7 @@
 from typing import Optional, List
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
-from app.models.store import Store
+from app.stores._platform.store_model import Store
 from ..dependencies import get_db, get_current_store
 from ..schemas.grocery_supplier_schema import (
     GrocerySupplierCreate,

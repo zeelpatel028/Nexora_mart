@@ -13,11 +13,11 @@ from pathlib import Path
 backend_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_dir))
 
-from app.database.connection import Base, engine, SessionLocal
-from app.models.user import User
-from app.models.store import Store, ShopCategory
-from app.models.store_type import StoreType
-from app.models.product import Product, ProductAttributeValue, ProductExtraDetail
+from app.stores._platform.database import Base, engine, SessionLocal
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store, ShopCategory
+from app.stores._platform.store_type_model import StoreType
+from app.stores._legacy.models.product_model import Product, ProductAttributeValue, ProductExtraDetail
 from app.stores._legacy.services.product_service import ProductService
 from app.stores._legacy.schemas.product_schema import ProductCreate, ProductUpdate
 from app.stores._base.strategy_registry import StoreTypeRegistry

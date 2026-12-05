@@ -1,9 +1,9 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.database.connection import get_db
-from app.models.store_type import StoreType
-from app.models.user import User
+from app.stores._platform.database import get_db
+from app.stores._platform.store_type_model import StoreType
+from app.auth.user_model import User
 from app.auth.dependencies import get_current_user
 from app.stores._platform.store_type_schema import (
     StoreTypeResponse,
@@ -25,7 +25,7 @@ def list_store_types(active_only: bool = True, db: Session = Depends(get_db)):
         query = query.filter(StoreType.is_active == True)
     items = query.order_by(StoreType.id.asc()).all()
     if not items and active_only:
-        from app.common.seed import seed_categories_and_fields
+        from app.stores._platform.seed import seed_categories_and_fields
         seed_categories_and_fields(db)
         items = db.query(StoreType).filter(StoreType.is_active == True).order_by(StoreType.id.asc()).all()
     return items

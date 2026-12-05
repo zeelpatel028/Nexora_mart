@@ -2,11 +2,11 @@ from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_user
-from app.models.user import User
-from app.models.product import Product
-from app.common.cache import CacheService
+from app.auth.user_model import User
+from app.stores._legacy.models.product_model import Product
+from app.stores._platform.cache import CacheService
 from app.stores._platform.store_service import StoreService
 
 router = APIRouter(prefix="/cart", tags=["Cart"])

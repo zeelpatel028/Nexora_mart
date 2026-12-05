@@ -3,7 +3,7 @@ Grocery Shop Settings Model
 """
 import datetime
 from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
-from app.database.connection import Base
+from app.stores._platform.database import Base
 
 
 class GrocerySetting(Base):

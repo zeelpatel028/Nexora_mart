@@ -2,10 +2,10 @@ from typing import Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_user
-from app.models.user import User
-from app.models.store import (
+from app.auth.user_model import User
+from app.stores._platform.store_model import (
     Store,
     StoreOwnerDetails,
     StoreAddress,
@@ -140,7 +140,7 @@ def update_account_information(
 
     db.commit()
     if db_user:
-        from app.common.cache import CacheService
+        from app.stores._platform.cache import CacheService
         CacheService.invalidate_user(db_user.id, db_user.email)
         current_user = db_user
     return get_account_information(db=db, current_user=current_user)

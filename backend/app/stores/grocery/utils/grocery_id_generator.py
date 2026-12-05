@@ -6,7 +6,7 @@ Uses database transactions with row-locking (with_for_update) on grocery_id_coun
 import datetime
 from sqlalchemy.orm import Session
 
-from app.common.id_generator import DEFAULT_PREFIXES, get_store_code
+from app.stores._base.id_generator import DEFAULT_PREFIXES, get_store_code
 from ..models.grocery_prefix_model import GroceryPrefix, GroceryIdCounter
 
 
@@ -32,7 +32,7 @@ def get_grocery_prefix_value(db: Session, store_id: int, key: str) -> str:
         pass
 
     try:
-        from app.models.store_prefix import StorePrefix
+        from app.stores._platform.store_prefix_model import StorePrefix
 
         sp = db.query(StorePrefix).filter(StorePrefix.store_id == store_id).first()
         if sp:
@@ -97,7 +97,7 @@ def generate_next_grocery_id(db: Session, store_id: int, key: str) -> str:
         return f"{store_code}_{prefix}_{str(next_num).zfill(4)}"
     except Exception:
         try:
-            from app.models.store import DocumentSequence
+            from app.stores._platform.store_model import DocumentSequence
 
             seq = (
                 db.query(DocumentSequence)
@@ -149,7 +149,7 @@ def preview_next_grocery_id(db: Session, store_id: int, key: str) -> str:
         pass
 
     try:
-        from app.models.store import DocumentSequence
+        from app.stores._platform.store_model import DocumentSequence
 
         seq = (
             db.query(DocumentSequence)

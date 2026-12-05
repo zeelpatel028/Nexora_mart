@@ -3,7 +3,7 @@ from typing import Optional, List, Tuple, Union
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from fastapi import HTTPException, status
-from app.models.store import Store
+from app.stores._platform.store_model import Store
 from ..models.grocery_product_model import GroceryProduct, GroceryProductBatch, GroceryStockMovement
 from ..models.grocery_supplier_model import GrocerySupplier
 from ..schemas.grocery_product_schema import GroceryProductCreate, GroceryProductUpdate

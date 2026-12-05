@@ -1,6 +1,6 @@
 import sys
 sys.path.insert(0, 'backend')
-from app.database.connection import engine
+from app.stores._platform.database import engine
 import sqlalchemy as sa
 
 insp = sa.inspect(engine)

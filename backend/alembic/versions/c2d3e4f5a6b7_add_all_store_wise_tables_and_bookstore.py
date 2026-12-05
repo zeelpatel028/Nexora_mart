@@ -39,8 +39,10 @@ def upgrade() -> None:
     existing_tables = set(insp.get_table_names())
 
     # 1. Create all new <store>_* tables from SQLAlchemy metadata without touching existing tables
-    from app.database.connection import Base
-    import app.models  # noqa: F401
+    from app.stores._platform.database import Base
+    from app.stores._base.models_registry import register_all_models
+
+    register_all_models()
 
     target_table_names = set()
     for sk in _STORE_KEYS:

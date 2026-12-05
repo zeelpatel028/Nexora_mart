@@ -4,10 +4,10 @@ from pathlib import Path
 backend_path = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_path))
 
-from app.database.connection import SessionLocal
-from app.models.user import User
-from app.models.store import Store
-from app.models.category import Category, CategoryField
+from app.stores._platform.database import SessionLocal
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
+from app.stores._base.category_model import Category, CategoryField
 from app.stores._platform.store_routes import get_my_store, update_my_store
 from app.stores._legacy.routes.category_routes import (
     get_categories,

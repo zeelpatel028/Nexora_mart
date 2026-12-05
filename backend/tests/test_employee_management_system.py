@@ -26,10 +26,11 @@ from app.auth.schemas import (
     UserRegisterRequest,
 )
 from app.auth.service import AuthController
-from app.common.permissions import PERMISSION_MODULES
-from app.database.connection import Base, SessionLocal, engine
-from app.database.migrations import ensure_employee_schema, ensure_grocery_schema
-from app.employees.router import (
+from app.auth.permissions import PERMISSION_MODULES
+from app.stores._platform.database import Base, SessionLocal, engine
+from app.stores._platform.migrations import ensure_employee_schema
+from app.stores.grocery.utils.grocery_migrations import ensure_grocery_schema
+from app.stores.grocery.routers.employee_management_router import (
     create_employee,
     delete_employee,
     generate_employee_credentials,
@@ -48,7 +49,7 @@ from app.employees.router import (
     update_employee,
     update_employee_permissions,
 )
-from app.employees.schemas import (
+from app.stores.grocery.schemas.employee_schema import (
     EmployeeCreate,
     EmployeePermissionsUpdate,
     EmployeeStatusUpdate,
@@ -61,7 +62,7 @@ from app.employees.schemas import (
     SalaryPayRequest,
 )
 from app.main import app
-from app.models.store_type import StoreType
+from app.stores._platform.store_type_model import StoreType
 from app.stores.grocery.schemas.grocery_product_schema import GroceryProductCreate
 from app.stores.grocery.services.grocery_product_service import GroceryProductService
 

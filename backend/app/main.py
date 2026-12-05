@@ -23,14 +23,16 @@ from sqlalchemy import inspect, text
 
 logger = logging.getLogger("nmart.api")
 
-from app.common.config import settings
-from app.common.redis_client import redis_client
-from app.database.connection import Base, engine, SessionLocal
-from app.common.middleware import setup_cors
-from app.common.middleware import RateLimiterMiddleware
-from app.common.middleware import SecurityHeadersMiddleware
-from app.models import *  # Import all models so Base.metadata knows about them
-from app.common.seed import seed_categories_and_fields
+from app.stores._platform.config import settings
+from app.stores._platform.redis_client import redis_client
+from app.stores._platform.database import Base, engine, SessionLocal
+from app.stores._platform.middleware import setup_cors
+from app.stores._platform.middleware import RateLimiterMiddleware
+from app.stores._platform.middleware import SecurityHeadersMiddleware
+from app.stores._base.models_registry import register_all_models
+
+register_all_models()
+from app.stores._platform.seed import seed_categories_and_fields
 from app.api_router import register_api_routes
 
 
@@ -69,7 +71,8 @@ def run_db_migrations():
 
     if not already_at_head:
         try:
-            from app.database.migrations import ensure_grocery_schema, ensure_employee_schema
+            from app.stores._platform.migrations import ensure_employee_schema
+            from app.stores.grocery.utils.grocery_migrations import ensure_grocery_schema
             ensure_grocery_schema(engine)
             ensure_employee_schema(engine)
         except Exception as e:
@@ -83,8 +86,8 @@ def seed_initial_data():
     """
     db = SessionLocal()
     try:
-        from app.models.store_type import StoreType
-        from app.models.store import ShopCategory
+        from app.stores._platform.store_type_model import StoreType
+        from app.stores._platform.store_model import ShopCategory
         if db.query(StoreType).count() >= 8 and db.query(ShopCategory).count() >= 8:
             return
         seed_categories_and_fields(db)
@@ -289,6 +292,7 @@ def create_application() -> FastAPI:
         return root()
 
     @app.get("/health", tags=["Health"], operation_id="health_check_get")
+    @app.get("/api/health", include_in_schema=False)
     def health_check():
         db_ok = False
         db_dialect = engine.dialect.name

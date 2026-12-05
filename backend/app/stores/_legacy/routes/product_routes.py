@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from decimal import Decimal
 import datetime
 
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_store_context, StoreContext
 from app.stores._legacy.schemas.product_schema import (
     ProductCreate,
@@ -21,9 +21,9 @@ from app.stores._legacy.schemas.product_schema import (
     AlertResponse,
     ImageResponse,
 )
-from app.models.product import ProductBatch, ProductVariant
+from app.stores._legacy.models.product_model import ProductBatch, ProductVariant
 from app.stores._legacy.services.product_service import ProductService
-from app.common.cache import CacheService
+from app.stores._platform.cache import CacheService
 
 router = APIRouter(prefix="/products", tags=["Products"])
 

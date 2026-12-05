@@ -2,7 +2,7 @@
 Grocery Store Permissions & Access Control Helpers.
 Integrates with shared Tulsi Mart RBAC permissions while isolating grocery-specific constants.
 """
-from app.common.permissions import (
+from app.auth.permissions import (
     PERMISSION_MODULES,
     PERMISSION_ACTIONS,
     get_store_type_code,

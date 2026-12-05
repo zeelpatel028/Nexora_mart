@@ -23,8 +23,10 @@ def upgrade() -> None:
     insp = sa.inspect(bind)
     existing = set(insp.get_table_names())
 
-    from app.database.connection import Base
-    import app.models  # noqa: F401
+    from app.stores._platform.database import Base
+    from app.stores._base.models_registry import register_all_models
+
+    register_all_models()
 
     for tbl_name in ("store_bank_details", "store_invoice_preferences", "grocery_invoices_legacy"):
         if tbl_name not in existing and tbl_name in Base.metadata.tables:

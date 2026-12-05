@@ -7,11 +7,17 @@ backend_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_dir))
 sys.path.insert(0, str(backend_dir / "app"))
 
-from app.database.connection import SessionLocal, Base, engine
-from app.models import (
-    User, Store, StoreType, ShopCategory, Category, Brand, Unit,
+from app.stores._platform.database import SessionLocal, Base, engine
+from app.auth.user_model import User
+from app.auth.store_user_model import StoreUser
+from app.stores._platform.store_model import Store, ShopCategory
+from app.stores._platform.store_type_model import StoreType
+from app.stores._platform.store_setting_model import StoreSetting
+from app.stores._base.category_model import Category
+from app.stores._base.brand_model import Brand
+from app.stores._base.unit_model import Unit
+from app.stores._legacy.models.product_model import (
     Product, ProductPricing, ProductInventory, ProductBatch, ProductVariant,
-    StoreUser, StoreSetting
 )
 from app.auth.dependencies import StoreContext, get_current_store_context
 from app.stores._legacy.services.product_service import ProductService

@@ -4,10 +4,10 @@ from sqlalchemy.orm import Session
 from decimal import Decimal
 import datetime
 
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_store_context, StoreContext
-from app.models.product import Unit
-from app.models.store_specific_products import (
+from app.stores._base.unit_model import Unit
+from app.stores._base.catalog_master_models import (
     ProductSubcategory,
     ProductUnitConversion,
     Warehouse,

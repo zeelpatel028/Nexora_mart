@@ -22,7 +22,7 @@ if str(_BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(_BACKEND_DIR))
 
 from app.main import app
-from app.database.connection import engine, text
+from app.stores._platform.database import engine, text
 
 async def request_asgi(app, method: str, path: str, headers: dict = None, body: bytes = b""):
     headers = headers or {}

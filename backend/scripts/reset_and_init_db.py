@@ -7,12 +7,14 @@ backend_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_dir))
 
 from sqlalchemy import text
-from app.database.connection import engine, Base, SessionLocal
-from app.core.config import settings
-from app.models import *  # Import all 18 models
-from app.models.user import User
-from app.services.seed_service import seed_categories_and_fields
-from app.utils.security import get_password_hash
+from app.stores._platform.database import engine, Base, SessionLocal
+from app.stores._platform.config import settings
+from app.stores._base.models_registry import register_all_models
+
+register_all_models()
+from app.auth.user_model import User
+from app.stores._platform.seed import seed_categories_and_fields
+from app.auth.security import get_password_hash
 
 def reset_and_initialize_database():
     print("=" * 60)
@@ -72,9 +74,9 @@ def reset_and_initialize_database():
             print("  + Seeded Demo Merchant: demo@nmart.com / password123")
 
         print("\nStep 4: Verification of Seeded Records:")
-        from app.models.category import Category
-        from app.models.unit import Unit
-        from app.models.store import Store
+        from app.stores._base.category_model import Category
+        from app.stores._base.unit_model import Unit
+        from app.stores._platform.store_model import Store
 
         cat_count = db.query(Category).count()
         unit_count = db.query(Unit).count()

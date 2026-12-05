@@ -3,13 +3,13 @@ import datetime
 from typing import Dict, Any
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from app.models.store import Store
-from app.models.store_prefix import StorePrefix
-from app.models.product import Product
-from app.models.partner import Customer, Supplier
-from app.models.invoice import Invoice
-from app.models.purchase import Purchase
-from app.models.store_setting import StoreSetting
+from app.stores._platform.store_model import Store
+from app.stores._platform.store_prefix_model import StorePrefix
+from app.stores._legacy.models.product_model import Product
+from app.stores._legacy.models.partner_model import Customer, Supplier
+from app.stores._legacy.models.invoice_model import Invoice
+from app.stores._legacy.models.purchase_model import Purchase
+from app.stores._platform.store_setting_model import StoreSetting
 
 
 class BackupService:

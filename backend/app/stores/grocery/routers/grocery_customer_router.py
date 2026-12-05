@@ -1,10 +1,11 @@
 from typing import Optional, List
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
-from app.models.store import Store
+from app.stores._platform.store_model import Store
 from ..dependencies import get_db, get_current_store
 from ..schemas.grocery_customer_schema import (
     GroceryCustomerCreate,
+    GroceryCustomerUpdate,
     GroceryCustomerResponse,
     GroceryCustomerDashboard,
     CustomerPaymentPayload,
@@ -56,6 +57,27 @@ def get_customer_detail(
 ):
     """Fetch complete customer detail with filter tabs: All / Paid / Unpaid."""
     return GroceryKhataCustomerService.get_customer_detail(db, store.id, customer_id, tab or tab_filter)
+
+
+@router.put("/{customer_id}", response_model=GroceryCustomerResponse)
+def update_customer(
+    customer_id: int,
+    payload: GroceryCustomerUpdate,
+    db: Session = Depends(get_db),
+    store: Store = Depends(get_current_store),
+):
+    """Update Khata customer details."""
+    return GroceryKhataCustomerService.update_customer(db, store.id, customer_id, payload)
+
+
+@router.delete("/{customer_id}")
+def delete_customer(
+    customer_id: int,
+    db: Session = Depends(get_db),
+    store: Store = Depends(get_current_store),
+):
+    """Soft delete Khata customer."""
+    return GroceryKhataCustomerService.delete_customer(db, store.id, customer_id)
 
 
 @router.post("/{customer_id}/pay")

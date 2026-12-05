@@ -7,9 +7,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
-from ...common.permissions import require_store_type
-from ...database.connection import get_db
-from ...models.store import Store
+from app.auth.permissions import require_store_type
+from app.stores._platform.database import get_db
+from app.stores._platform.store_model import Store
 from .models_factory import StoreModelsBundle
 from .schemas import (
     StoreCustomerCreate,

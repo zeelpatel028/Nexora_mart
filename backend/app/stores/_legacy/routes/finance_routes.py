@@ -2,10 +2,10 @@ import datetime
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_user
-from app.models.user import User
-from app.models.finance import Expense, Payment
+from app.auth.user_model import User
+from app.stores._legacy.models.finance_model import Expense, Payment
 from app.stores._legacy.schemas.finance_schema import (
     ExpenseCreate,
     ExpenseResponse,

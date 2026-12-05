@@ -75,6 +75,18 @@ from .grocery_return_schema import (
     GroceryReturnCreate,
 )
 from .grocery_employee_schema import GroceryEmployeeCreate
+from .employee_schema import (
+    ModulePermissionPayload,
+    EmployeePermissionsUpdate,
+    EmployeeCreate,
+    EmployeeUpdate,
+    EmployeeStatusUpdate,
+    GenerateCredentialsRequest,
+    SalaryCreateRequest,
+    SalaryPayRequest,
+    LeaveCreateRequest,
+    LeaveReviewRequest,
+)
 from .grocery_home_schema import ModuleStatusResponse
 
 __all__ = [
@@ -132,5 +144,15 @@ __all__ = [
     "GroceryReturnItemInput",
     "GroceryReturnCreate",
     "GroceryEmployeeCreate",
+    "ModulePermissionPayload",
+    "EmployeePermissionsUpdate",
+    "EmployeeCreate",
+    "EmployeeUpdate",
+    "EmployeeStatusUpdate",
+    "GenerateCredentialsRequest",
+    "SalaryCreateRequest",
+    "SalaryPayRequest",
+    "LeaveCreateRequest",
+    "LeaveReviewRequest",
     "ModuleStatusResponse",
 ]

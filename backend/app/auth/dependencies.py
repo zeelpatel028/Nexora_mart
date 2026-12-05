@@ -2,10 +2,10 @@
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session, joinedload
-from app.database.connection import get_db
-from app.common.security import decode_access_token
-from app.common.cache import CacheService
-from app.models.user import User
+from app.stores._platform.database import get_db
+from app.auth.security import decode_access_token
+from app.stores._platform.cache import CacheService
+from app.auth.user_model import User
 
 security_scheme = HTTPBearer(auto_error=False)
 
@@ -85,19 +85,19 @@ from typing import Dict, Optional, List
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session, joinedload
-from app.common.redis_client import redis_client
-from app.common.permissions import (
+from app.stores._platform.redis_client import redis_client
+from app.auth.permissions import (
     PERMISSION_MODULES,
     empty_permissions_map,
     full_permissions_map,
     require_store_type,
 )
-from ..database.connection import get_db
-from ..models.user import User
-from ..models.store import Store, ShopCategory
-from ..models.store_type import StoreType
-from ..models.store_user import StoreUser
-from ..models.employee import Employee, EmployeePermission
+from app.stores._platform.database import get_db
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store, ShopCategory
+from app.stores._platform.store_type_model import StoreType
+from app.auth.store_user_model import StoreUser
+from app.stores.grocery.models.employee_model import Employee, EmployeePermission
 
 
 def load_employee_permissions_map(db: Session, employee_id: int) -> Dict[str, Dict[str, bool]]:
@@ -438,7 +438,7 @@ def enforce_route_rbac(
     if not credentials or not credentials.credentials:
         return None
 
-    from ..common.permissions import _resolve_route_permission
+    from app.auth.permissions import _resolve_route_permission
 
     rule = _resolve_route_permission(request.method, request.url.path)
     if rule is None:

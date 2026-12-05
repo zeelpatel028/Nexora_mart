@@ -6,9 +6,9 @@ import uuid
 import datetime
 from typing import Optional
 
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_store_context, StoreContext
-from app.models.product import (
+from app.stores._legacy.models.product_model import (
     Product,
     ProductPricing,
     ProductInventory,

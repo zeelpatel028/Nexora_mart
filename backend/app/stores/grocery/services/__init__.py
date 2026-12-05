@@ -11,6 +11,7 @@ from .grocery_lookup_service import GroceryLookupService
 from .grocery_finance_service import GroceryFinanceService
 from .grocery_return_service import GroceryReturnService
 from .grocery_employee_service import GroceryEmployeeService
+from .employee_service import EmployeeManagementService, EmployeePortalService
 from .grocery_dashboard_service import GroceryDashboardService
 from .grocery_module_services import (
     GroceryHomeModuleService,
@@ -36,6 +37,8 @@ __all__ = [
     "GroceryFinanceService",
     "GroceryReturnService",
     "GroceryEmployeeService",
+    "EmployeeManagementService",
+    "EmployeePortalService",
     "GroceryDashboardService",
     "GroceryHomeModuleService",
     "GroceryCustomerModuleService",

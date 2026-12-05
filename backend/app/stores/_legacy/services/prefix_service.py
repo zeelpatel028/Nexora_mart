@@ -1,8 +1,8 @@
 import logging
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from app.models.store import Store, DocumentSequence
-from app.models.store_prefix import StorePrefix
+from app.stores._platform.store_model import Store, DocumentSequence
+from app.stores._platform.store_prefix_model import StorePrefix
 
 logger = logging.getLogger("nmart.prefix_service")
 

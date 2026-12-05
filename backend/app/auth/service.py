@@ -7,30 +7,30 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..common.config import settings
-from ..common.permissions import get_store_type_code, resolve_canonical_store_type
-from ..common.security import (
+from app.stores._platform.config import settings
+from app.auth.permissions import get_store_type_code, resolve_canonical_store_type
+from app.auth.security import (
     create_access_token,
     generate_refresh_token,
     get_password_hash,
     hash_refresh_token,
     verify_password,
 )
-from ..models.refresh_token import RefreshToken
-from ..models.store import (
+from app.auth.refresh_token_model import RefreshToken
+from app.stores._platform.store_model import (
     DocumentSequence,
     ShopCategory,
     Store,
     StoreConfiguration,
 )
-from ..models.store_setting import StoreSetting
-from ..models.store_type import StoreType
-from ..models.store_user import StoreUser
-from ..models.employee import Employee
-from ..models.user import PasswordResetOtp, User
+from app.stores._platform.store_setting_model import StoreSetting
+from app.stores._platform.store_type_model import StoreType
+from app.auth.store_user_model import StoreUser
+from app.stores.grocery.models.employee_model import Employee
+from app.auth.user_model import PasswordResetOtp, User
 from .dependencies import load_employee_permissions_map
-from ..common.permissions import full_permissions_map
-from app.common.cache import CacheService
+from app.auth.permissions import full_permissions_map
+from app.stores._platform.cache import CacheService
 from app.stores._legacy.services.report_service import ReportService
 from .schemas import (
     ForgotPasswordRequest,
@@ -63,7 +63,7 @@ class AuthService:
         Never trusts unverified store types.
         """
         if db.query(StoreType).filter(StoreType.is_active == True).count() == 0:
-            from app.common.seed import seed_categories_and_fields
+            from app.stores._platform.seed import seed_categories_and_fields
             seed_categories_and_fields(db)
         store_type: Optional[StoreType] = None
 

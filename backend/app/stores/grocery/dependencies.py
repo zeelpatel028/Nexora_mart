@@ -2,7 +2,7 @@
 Grocery Store FastAPI Dependencies.
 Centralizes DB session, authenticated user/store resolution, and Grocery store access dependencies.
 """
-from app.database.session import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import (
     get_current_user,
     get_current_store,

@@ -8,26 +8,29 @@ backend_dir = Path(__file__).resolve().parent.parent
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
-from app.database.connection import SessionLocal
-from app.models.user import User
-from app.models.store import Store, ShopCategory
-from app.models.store_user import StoreUser
-from app.models.store_type import StoreType
-from app.models.brand import Brand
-from app.models.category import Category
-from app.models.partner import Customer, DebitCustomer, Supplier
-from app.models.product import (
+from app.stores._platform.database import SessionLocal
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store, ShopCategory
+from app.auth.store_user_model import StoreUser
+from app.stores._platform.store_type_model import StoreType
+from app.stores._base.brand_model import Brand
+from app.stores._base.category_model import Category
+from app.stores._legacy.models.partner_model import Customer, DebitCustomer, Supplier
+from app.stores._legacy.models.product_model import (
     Product, ProductPricing, ProductInventory, Unit
 )
-from app.models.inventory import ProductStock
-from app.models.invoice import Invoice, InvoiceItem
-from app.models.finance import Payment
-from app.models.store_specific_products import (
-    GroceryProduct, ClothingProduct, MedicalProduct, ElectronicsProduct,
-    PlasticProduct, HandloomProduct, FurnitureProduct, AgroProduct,
-    ClothingProductVariant, MedicalProductBatch
-)
-from app.utils.security import get_password_hash
+from app.stores._legacy.models.inventory_model import ProductStock
+from app.stores._legacy.models.invoice_model import Invoice, InvoiceItem
+from app.stores._legacy.models.finance_model import Payment
+from app.stores.grocery.models.grocery_product_model import GroceryProduct
+from app.stores.clothing.product.legacy_models import ClothingProduct, ClothingProductVariant
+from app.stores.medical.product.legacy_models import MedicalProduct, MedicalProductBatch
+from app.stores._legacy.models.electronics_product_model import ElectronicsProduct
+from app.stores.plastic.product.legacy_models import PlasticProduct
+from app.stores.handloom.product.legacy_models import HandloomProduct
+from app.stores.furniture.product.legacy_models import FurnitureProduct
+from app.stores.agro.product.legacy_models import AgroProduct
+from app.auth.security import get_password_hash
 
 NOW = datetime.datetime.now(datetime.timezone.utc)
 TODAY_START = NOW.replace(hour=9, minute=15, second=0, microsecond=0)

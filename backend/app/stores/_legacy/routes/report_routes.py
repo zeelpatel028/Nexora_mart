@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_user, get_fast_store_context
-from app.models.user import User
+from app.auth.user_model import User
 from app.stores._legacy.schemas.report_schema import (
     DashboardSummaryResponse,
     SalesAnalyticsResponse,

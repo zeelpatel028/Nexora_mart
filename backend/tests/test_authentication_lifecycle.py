@@ -5,23 +5,23 @@ from pathlib import Path
 backend_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_dir))
 
-from app.database.connection import SessionLocal
-from app.models.user import User
-from app.models.store import Store
-from app.models.store_type import StoreType
-from app.models.refresh_token import RefreshToken
+from app.stores._platform.database import SessionLocal
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
+from app.stores._platform.store_type_model import StoreType
+from app.auth.refresh_token_model import RefreshToken
 from app.auth.schemas import (
     UserRegisterRequest,
     UserLoginRequest,
     RefreshTokenRequest,
 )
 from app.auth.service import AuthService
-from app.common.security import (
+from app.auth.security import (
     decode_access_token,
     verify_password,
     hash_refresh_token,
 )
-from app.common.config import settings
+from app.stores._platform.config import settings
 
 def test_registration_and_login_lifecycle():
     db = SessionLocal()

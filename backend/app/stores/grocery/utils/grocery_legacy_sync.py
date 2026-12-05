@@ -1,4 +1,4 @@
-﻿"""
+"""
 Idempotent Legacy-to-Grocery Data Sync
 Safely migrates and backfills existing Grocery/Supermarket store records
 from legacy tables (products/product_pricing/product_inventory, customers,
@@ -11,7 +11,7 @@ from typing import Dict, Any
 from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
-from app.models.store import Store
+from app.stores._platform.store_model import Store
 from .grocery_id_generator import generate_next_id
 from ..core.grocery_config import is_grocery_store
 from ..core.grocery_cache import (

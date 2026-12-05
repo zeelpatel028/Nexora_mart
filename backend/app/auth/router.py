@@ -3,11 +3,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
-from ..common.security import decode_access_token
-from ..database.connection import get_db
-from ..models.user import User
-from app.common.rate_limiter import RateLimiterService
-from app.common.redis_client import redis_client
+from app.auth.security import decode_access_token
+from app.stores._platform.database import get_db
+from app.auth.user_model import User
+from app.auth.rate_limiter import RateLimiterService
+from app.stores._platform.redis_client import redis_client
 from app.stores._platform.store_service import StoreService
 from .dependencies import get_current_user, security_scheme
 from .schemas import (

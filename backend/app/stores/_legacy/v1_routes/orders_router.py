@@ -6,8 +6,8 @@ from app.auth.dependencies import (
     get_current_user,
     get_current_store,
 )
-from app.models.user import User
-from app.models.store import Store
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
 from app.stores._legacy.schemas.purchase_order_schema import (
     PurchaseOrderCreate,
     PurchaseOrderReceiveRequest,

@@ -8,11 +8,11 @@ from app.auth.dependencies import (
     get_current_user,
     get_current_store,
 )
-from app.models.user import User
-from app.models.store import Store
-from app.models.partner import Customer
-from app.models.invoice import Invoice
-from app.models.ledger import CustomerLedger
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
+from app.stores._legacy.models.partner_model import Customer
+from app.stores._legacy.models.invoice_model import Invoice
+from app.stores._legacy.models.ledger_model import CustomerLedger
 from app.stores._legacy.schemas.customer_schema import (
     CustomerCreate,
     CustomerUpdate,

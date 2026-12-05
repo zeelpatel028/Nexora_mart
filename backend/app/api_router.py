@@ -7,7 +7,10 @@ from fastapi import APIRouter, Depends
 
 from .auth.router import router as auth_router
 from .auth.dependencies import enforce_route_rbac
-from .employees.router import router as employee_router, portal_router as employee_portal_router
+from app.stores.grocery.routers.employee_management_router import (
+    router as employee_router,
+    portal_router as employee_portal_router,
+)
 from app.stores._legacy.v1_routes.billing_router import router as v1_billing_router
 from app.stores._legacy.v1_routes.customers_router import router as v1_customers_router
 from app.stores._legacy.v1_routes.orders_router import router as v1_orders_router

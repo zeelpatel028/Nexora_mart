@@ -4,7 +4,7 @@ Grocery Returns and Refunds SQLAlchemy Models.
 import datetime
 from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey, Index
 from sqlalchemy.orm import relationship
-from app.database.connection import Base
+from app.stores._platform.database import Base
 
 
 class GroceryReturn(Base):

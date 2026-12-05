@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from app.models.store import Store
+from app.stores._platform.store_model import Store
 from ..dependencies import get_db, get_current_store
 from ..schemas.grocery_setting_schema import GrocerySettingResponse, GrocerySettingUpdate
 from ..services.grocery_setting_service import GrocerySettingService

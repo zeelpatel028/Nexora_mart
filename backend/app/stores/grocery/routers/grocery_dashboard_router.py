@@ -3,7 +3,7 @@ Grocery Store Owner Dashboard Metrics & Reports Router.
 """
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.models.store import Store
+from app.stores._platform.store_model import Store
 from ..dependencies import get_db, get_current_store
 from ..services.grocery_dashboard_service import GroceryDashboardService
 

@@ -1,7 +1,7 @@
 from typing import List
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from app.models.brand import Brand
+from app.stores._base.brand_model import Brand
 from app.stores._legacy.schemas.brand_schema import BrandCreate, BrandUpdate
 
 class BrandService:

@@ -7,7 +7,7 @@ from ..core.grocery_cache import (
     set_cached_setting,
     invalidate_setting_cache,
 )
-from app.models.store import Store, StoreInvoicePreference
+from app.stores._platform.store_model import Store, StoreInvoicePreference
 
 
 class GrocerySettingService:

@@ -20,6 +20,10 @@ from .grocery_lookup_router import router as lookup_router
 from .grocery_finance_router import router as finance_router
 from .grocery_return_router import router as return_router
 from .grocery_employee_router import router as employee_router
+from .employee_management_router import (
+    router as employee_management_router,
+    portal_router as employee_portal_router,
+)
 from .grocery_dashboard_router import router as dashboard_router
 
 __all__ = [
@@ -42,5 +46,7 @@ __all__ = [
     "finance_router",
     "return_router",
     "employee_router",
+    "employee_management_router",
+    "employee_portal_router",
     "dashboard_router",
 ]

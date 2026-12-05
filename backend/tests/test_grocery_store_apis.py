@@ -20,14 +20,14 @@ backend_dir = Path(__file__).resolve().parent.parent
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
-from app.database.connection import (
+from app.stores._platform.database import (
     Base,
     engine,
     SessionLocal,
 )
-from app.models.user import User
-from app.models.store import Store
-from app.common.security import get_password_hash
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
+from app.auth.security import get_password_hash
 from app.stores.grocery.services.grocery_prefix_service import GroceryPrefixService
 from app.stores.grocery.services.grocery_lookup_service import GroceryLookupService
 from app.stores.grocery.services.grocery_supplier_service import GrocerySupplierService
@@ -53,7 +53,7 @@ class TestGroceryStoreAPIs(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         Base.metadata.create_all(bind=engine)
-        from app.database.migrations import ensure_grocery_schema
+        from app.stores.grocery.utils.grocery_migrations import ensure_grocery_schema
         ensure_grocery_schema(engine)
 
     def setUp(self):

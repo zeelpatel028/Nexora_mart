@@ -2,15 +2,15 @@ import datetime
 import logging
 from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import func
-from app.models.store import Store
-from app.models.product import Product
-from app.models.inventory import Inventory
-from app.models.sale import Sale, SaleItem
-from app.models.purchase import Purchase
-from app.models.finance import Expense
-from app.models.partner import Customer
-from app.models.category import Category
-from app.common.cache import CacheService
+from app.stores._platform.store_model import Store
+from app.stores._legacy.models.product_model import Product
+from app.stores._legacy.models.inventory_model import Inventory
+from app.stores._legacy.models.invoice_model import Sale, SaleItem
+from app.stores._legacy.models.purchase_model import Purchase
+from app.stores._legacy.models.finance_model import Expense
+from app.stores._legacy.models.partner_model import Customer
+from app.stores._base.category_model import Category
+from app.stores._platform.cache import CacheService
 
 logger = logging.getLogger("nmart.reports")
 
@@ -205,7 +205,7 @@ class ReportService:
     def get_analytics_overview(db: Session, store: Store, user=None) -> dict:
         cache_key = f"tulsimart:store:overview:{store.id}"
         try:
-            from app.common.redis_client import redis_client
+            from app.stores._platform.redis_client import redis_client
             cached = redis_client.get_json(cache_key)
             if cached:
                 return cached
@@ -344,7 +344,7 @@ class ReportService:
             "low_stock_products": low_stock_list
         }
         try:
-            from app.common.redis_client import redis_client
+            from app.stores._platform.redis_client import redis_client
             redis_client.set_json(cache_key, res, expire=60)
         except Exception:
             pass

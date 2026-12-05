@@ -5,13 +5,13 @@ backend_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_dir))
 
 from fastapi import HTTPException
-from app.database.connection import SessionLocal
-from app.models.user import User
-from app.models.store import Store
-from app.models.store_type import StoreType
-from app.models.product import Product
-from app.models.partner import Customer
-from app.models.order import Order
+from app.stores._platform.database import SessionLocal
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
+from app.stores._platform.store_type_model import StoreType
+from app.stores._legacy.models.product_model import Product
+from app.stores._legacy.models.partner_model import Customer
+from app.stores._legacy.models.order_model import Order
 from app.auth.schemas import UserRegisterRequest
 from app.stores._legacy.schemas.product_schema import ProductCreate, ProductUpdate
 from app.auth.service import AuthService

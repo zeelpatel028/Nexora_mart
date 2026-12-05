@@ -3,10 +3,10 @@ from typing import List, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
-from app.models.inventory import Inventory, StockMovement
-from app.models.product import Product, ProductVariant
-from app.models.store import Store
-from app.models.user import User
+from app.stores._legacy.models.inventory_model import Inventory, StockMovement
+from app.stores._legacy.models.product_model import Product, ProductVariant
+from app.stores._platform.store_model import Store
+from app.auth.user_model import User
 from app.stores._legacy.schemas.inventory_schema import (
     StockInRequest,
     StockOutRequest,

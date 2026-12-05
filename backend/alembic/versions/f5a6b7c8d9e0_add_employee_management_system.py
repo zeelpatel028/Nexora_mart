@@ -23,8 +23,10 @@ def upgrade() -> None:
     insp = sa.inspect(bind)
     existing_tables = set(insp.get_table_names())
 
-    from app.database.connection import Base
-    import app.models  # noqa: F401
+    from app.stores._platform.database import Base
+    from app.stores._base.models_registry import register_all_models
+
+    register_all_models()
 
     if "employees" in existing_tables:
         existing_cols = {c["name"] for c in insp.get_columns("employees")}

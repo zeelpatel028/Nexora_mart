@@ -21,11 +21,11 @@ from starlette.routing import Match
 from app.stores._legacy.v1_routes.customers_router import get_customer_dashboard_metrics
 from app.stores._legacy.v1_routes.suppliers_router import get_supplier_dashboard_metrics
 from app.auth.service import AuthController
-from app.database.connection import SessionLocal, engine
+from app.stores._platform.database import SessionLocal, engine
 from app.main import app, initialize_database
 from app.auth.dependencies import get_current_user
-from app.models.store import Store
-from app.models.user import PasswordResetOtp, User
+from app.stores._platform.store_model import Store
+from app.auth.user_model import PasswordResetOtp, User
 from app.auth.schemas import (
     ForgotPasswordRequest,
     RefreshTokenRequest,
@@ -34,7 +34,7 @@ from app.auth.schemas import (
     UserRegisterRequest,
     VerifyOtpRequest,
 )
-from app.common.rate_limiter import RateLimiterService
+from app.auth.rate_limiter import RateLimiterService
 from app.stores.grocery.routers.grocery_dashboard_router import get_dashboard_overview, get_sales_report
 from app.stores.grocery.models.grocery_bill_model import GroceryBill
 from app.stores.grocery.schemas.grocery_bill_schema import BillItemInput, MakeBillRequest

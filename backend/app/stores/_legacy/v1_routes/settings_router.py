@@ -6,8 +6,8 @@ from app.auth.dependencies import (
     get_current_user,
     get_current_store,
 )
-from app.models.user import User
-from app.models.store import Store, StoreInvoicePreference
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store, StoreInvoicePreference
 from app.stores._legacy.services.backup_service import BackupService
 
 router = APIRouter(prefix="/settings", tags=["Shop Settings & Backup"])

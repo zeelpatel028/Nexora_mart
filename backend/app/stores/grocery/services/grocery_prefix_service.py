@@ -2,8 +2,8 @@ import datetime
 from typing import Dict
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-from app.models.store import Store
-from app.common.id_generator import DEFAULT_PREFIXES, get_store_code
+from app.stores._platform.store_model import Store
+from app.stores._base.id_generator import DEFAULT_PREFIXES, get_store_code
 from ..models.grocery_prefix_model import GroceryPrefix, GroceryIdCounter, GroceryStorePrefix
 from ..core.grocery_cache import (
     get_cached_prefixes,

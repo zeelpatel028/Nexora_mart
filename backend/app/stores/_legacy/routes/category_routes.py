@@ -1,7 +1,7 @@
 from typing import List, Optional, Any
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import (
     get_current_store_context,
     get_optional_store_context,
@@ -16,10 +16,10 @@ from app.stores._legacy.schemas.category_schema import (
 )
 from app.stores._legacy.services.category_service import CategoryService
 
-from app.models.category import Category
-from app.models.store import ShopCategory
-from app.models.product import ProductAttribute
-from app.common.cache import CacheService
+from app.stores._base.category_model import Category
+from app.stores._platform.store_model import ShopCategory
+from app.stores._legacy.models.product_model import ProductAttribute
+from app.stores._platform.cache import CacheService
 
 router = APIRouter(prefix="/categories", tags=["Categories"])
 

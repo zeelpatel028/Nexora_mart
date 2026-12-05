@@ -3,12 +3,16 @@ from typing import Optional, List, Tuple, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_, case
 from fastapi import HTTPException, status
-from app.models.store import Store
-from app.common.pdf import generate_khata_statement_pdf
+from app.stores._platform.store_model import Store
+from app.stores._base.pdf import generate_khata_statement_pdf
 from ..models.grocery_customer_model import GroceryCustomer
 from ..models.grocery_bill_model import GroceryBill, GroceryInvoice
 from ..models.grocery_finance_model import GroceryPayment
-from ..schemas.grocery_customer_schema import GroceryCustomerCreate, CustomerPaymentPayload
+from ..schemas.grocery_customer_schema import (
+    GroceryCustomerCreate,
+    GroceryCustomerUpdate,
+    CustomerPaymentPayload,
+)
 from ..core.grocery_cache import (
     get_cached_customers,
     set_cached_customers,
@@ -323,6 +327,39 @@ class GroceryKhataCustomerService:
             "amount_paid": data.amount,
             "bills_settled": settled_count,
         }
+
+    @staticmethod
+    def update_customer(
+        db: Session,
+        store_id: int,
+        customer_id: int,
+        data: GroceryCustomerUpdate,
+    ) -> GroceryCustomer:
+        customer = GroceryCustomerRepository.get_by_id(db, store_id, customer_id)
+        if not customer:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
+
+        for key, val in data.model_dump(exclude_unset=True).items():
+            if val is not None:
+                setattr(customer, key, val.strip() if isinstance(val, str) else val)
+
+        customer.updated_at = datetime.datetime.now(datetime.timezone.utc)
+        db.commit()
+        db.refresh(customer)
+        invalidate_customers_cache(store_id)
+        return customer
+
+    @staticmethod
+    def delete_customer(db: Session, store_id: int, customer_id: int) -> dict:
+        customer = GroceryCustomerRepository.get_by_id(db, store_id, customer_id)
+        if not customer:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
+
+        customer.is_deleted = True
+        customer.updated_at = datetime.datetime.now(datetime.timezone.utc)
+        db.commit()
+        invalidate_customers_cache(store_id)
+        return {"success": True, "message": "Customer deleted successfully"}
 
     @staticmethod
     def generate_statement_pdf(db: Session, store_id: int, customer_id: int) -> bytes:

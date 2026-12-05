@@ -2,17 +2,17 @@ import datetime
 from typing import List, Optional, Tuple, Dict, Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from app.models.invoice import Invoice, InvoiceItem
-from app.models.product import Product
-from app.models.inventory import Inventory, ProductStock
-from app.models.partner import Customer, DebitCustomer
-from app.models.ledger import (
+from app.stores._legacy.models.invoice_model import Invoice, InvoiceItem
+from app.stores._legacy.models.product_model import Product
+from app.stores._legacy.models.inventory_model import Inventory, ProductStock
+from app.stores._legacy.models.partner_model import Customer, DebitCustomer
+from app.stores._legacy.models.ledger_model import (
     CustomerLedger,
     StockMovementRecord,
     InvoicePayment,
 )
-from app.models.store import Store, StoreInvoicePreference
-from app.models.user import User
+from app.stores._platform.store_model import Store, StoreInvoicePreference
+from app.auth.user_model import User
 from app.stores._legacy.services.prefix_service import PrefixService
 from app.stores._legacy.schemas.invoice_schema import InvoiceCreate
 

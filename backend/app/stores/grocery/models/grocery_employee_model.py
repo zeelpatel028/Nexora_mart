@@ -3,7 +3,7 @@ Grocery Store Legacy Employee Model
 """
 import datetime
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Index
-from app.database.connection import Base
+from app.stores._platform.database import Base
 
 
 class GroceryEmployee(Base):

@@ -2,17 +2,17 @@ import datetime
 from typing import Dict, Any, Optional
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from app.models.partner import Customer, Supplier
-from app.models.ledger import (
+from app.stores._legacy.models.partner_model import Customer, Supplier
+from app.stores._legacy.models.ledger_model import (
     CustomerLedger,
     SupplierLedger,
     InvoicePayment,
     PurchaseOrderPayment,
 )
-from app.models.invoice import Invoice
-from app.models.purchase import Purchase
-from app.models.store import Store
-from app.models.user import User
+from app.stores._legacy.models.invoice_model import Invoice
+from app.stores._legacy.models.purchase_model import Purchase
+from app.stores._platform.store_model import Store
+from app.auth.user_model import User
 
 
 class PaymentService:

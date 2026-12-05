@@ -2,7 +2,7 @@ import datetime
 from typing import Optional, List, Tuple
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-from app.models.store import Store
+from app.stores._platform.store_model import Store
 from ..models.grocery_purchase_order_model import GroceryPurchaseOrder, GroceryOrder, GroceryOrderItem
 from ..models.grocery_product_model import GroceryProduct, GroceryProductBatch, GroceryStockMovement
 from ..models.grocery_supplier_model import GrocerySupplier

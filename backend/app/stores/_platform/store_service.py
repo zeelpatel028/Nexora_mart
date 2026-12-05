@@ -1,7 +1,7 @@
 from typing import List, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, joinedload, selectinload
-from app.models.store import (
+from app.stores._platform.store_model import (
     Store,
     ShopCategory,
     StoreOwnerDetails,
@@ -10,9 +10,9 @@ from app.models.store import (
     StoreConfiguration,
     DocumentSequence,
 )
-from app.models.user import User
-from app.models.store_user import StoreUser
-from app.models.store_setting import StoreSetting
+from app.auth.user_model import User
+from app.auth.store_user_model import StoreUser
+from app.stores._platform.store_setting_model import StoreSetting
 
 class StoreService:
     @staticmethod

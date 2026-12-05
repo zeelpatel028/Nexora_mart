@@ -2,12 +2,12 @@ import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_user
-from app.models.user import User
-from app.models.order import Order, OrderItem
-from app.models.partner import Customer
-from app.models.product import Product
+from app.auth.user_model import User
+from app.stores._legacy.models.order_model import Order, OrderItem
+from app.stores._legacy.models.partner_model import Customer
+from app.stores._legacy.models.product_model import Product
 from app.stores._legacy.schemas.order_schema import (
     OrderCreate,
     OrderUpdate,
@@ -110,7 +110,7 @@ def create_order(
     db.refresh(order)
 
     try:
-        from app.common.cache import CacheService
+        from app.stores._platform.cache import CacheService
         CacheService.invalidate_dashboard_summary(store.id)
     except Exception:
         pass
@@ -157,7 +157,7 @@ def update_order(
     db.refresh(order)
 
     try:
-        from app.common.cache import CacheService
+        from app.stores._platform.cache import CacheService
         CacheService.invalidate_dashboard_summary(store.id)
     except Exception:
         pass

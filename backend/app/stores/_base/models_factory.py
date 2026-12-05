@@ -20,7 +20,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from ...database.connection import Base
+from app.stores._platform.database import Base
 
 
 @dataclass

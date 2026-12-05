@@ -1,7 +1,7 @@
 from typing import List, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from app.models.category import Category
+from app.stores._base.category_model import Category
 from app.stores._legacy.schemas.category_schema import CategoryCreate, CategoryUpdate
 
 class CategoryService:

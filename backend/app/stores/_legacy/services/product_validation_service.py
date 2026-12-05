@@ -1,9 +1,9 @@
 from typing import Dict, Any, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from app.models.category import Category
-from app.models.brand import Brand
-from app.models.product import Product
+from app.stores._base.category_model import Category
+from app.stores._base.brand_model import Brand
+from app.stores._legacy.models.product_model import Product
 from app.stores._legacy.schemas.product_schema import ProductCreate, ProductUpdate
 
 

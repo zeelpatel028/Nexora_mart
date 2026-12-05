@@ -10,8 +10,10 @@ if str(backend_dir) not in sys.path:
 from sqlalchemy import pool
 from alembic import context
 
-from app.database.connection import Base, engine as app_engine
-import app.models  # Ensure all models are registered
+from app.stores._platform.database import Base, engine as app_engine
+from app.stores._base.models_registry import register_all_models
+
+register_all_models()
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

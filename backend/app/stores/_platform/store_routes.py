@@ -1,10 +1,10 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_user
-from app.models.user import User
-from app.models.store import (
+from app.auth.user_model import User
+from app.stores._platform.store_model import (
     Store,
     ShopCategory,
     StoreOwnerDetails,
@@ -20,7 +20,7 @@ from app.stores._platform.store_schema import (
     StoreCreate,
 )
 from app.stores._platform.store_service import StoreService
-from app.common.redis_client import redis_client
+from app.stores._platform.redis_client import redis_client
 
 router = APIRouter(prefix="/stores", tags=["Stores"])
 

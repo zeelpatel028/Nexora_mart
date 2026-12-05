@@ -1,6 +1,6 @@
 from typing import List, Optional, Tuple
 from sqlalchemy.orm import Session
-from app.models.invoice import Invoice
+from app.stores._legacy.models.invoice_model import Invoice
 
 class InvoiceRepository:
     @staticmethod

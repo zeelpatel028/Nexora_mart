@@ -9,12 +9,12 @@ if str(_BACKEND_DIR) not in sys.path:
 
 from starlette.requests import Request
 from fastapi import HTTPException
-from app.database.connection import SessionLocal
-from app.models.user import User
-from app.models.store import Store
-from app.models.store_type import StoreType
-from app.models.product import Product, ProductInventory
-from app.models.inventory import ProductStock, StockAdjustment
+from app.stores._platform.database import SessionLocal
+from app.auth.user_model import User
+from app.stores._platform.store_model import Store
+from app.stores._platform.store_type_model import StoreType
+from app.stores._legacy.models.product_model import Product, ProductInventory
+from app.stores._legacy.models.inventory_model import ProductStock, StockAdjustment
 from app.auth.schemas import (
     UserRegisterRequest,
     UserLoginRequest,
@@ -22,7 +22,7 @@ from app.auth.schemas import (
 )
 from app.stores._legacy.schemas.sale_schema import SaleCreate, SaleItemCreate
 from app.auth.service import AuthService
-from app.common.rate_limiter import RateLimiterService
+from app.auth.rate_limiter import RateLimiterService
 from app.stores._legacy.services.sale_service import SaleService
 from app.stores._legacy.services.return_service import ReturnService
 from app.auth.router import login as route_login

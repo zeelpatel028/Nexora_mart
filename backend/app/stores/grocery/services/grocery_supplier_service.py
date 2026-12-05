@@ -3,8 +3,8 @@ from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_, case
 from fastapi import HTTPException, status
-from app.models.store import Store
-from app.common.pdf import _generate_fallback_pdf_statement
+from app.stores._platform.store_model import Store
+from app.stores._base.pdf import _generate_fallback_pdf_statement
 from ..models.grocery_supplier_model import GrocerySupplier
 from ..models.grocery_purchase_order_model import GroceryPurchaseOrder
 from ..models.grocery_finance_model import GroceryPayment

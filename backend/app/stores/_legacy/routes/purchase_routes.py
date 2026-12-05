@@ -1,9 +1,9 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
-from app.database.connection import get_db
+from app.stores._platform.database import get_db
 from app.auth.dependencies import get_current_user
-from app.models.user import User
+from app.auth.user_model import User
 from app.stores._legacy.schemas.purchase_schema import (
     PurchaseCreate,
     PurchaseResponse,
