@@ -130,8 +130,8 @@ def update_invoice_template_preference(
 
     # Keep grocery_settings synced when present
     try:
-        from ...stores.grocery.grocery_setting.models import GrocerySetting
-        from ...stores.grocery.grocery_setting.cache import invalidate_setting_cache
+        from ...stores.grocery.models.grocery_setting_model import GrocerySetting
+        from ...stores.grocery.core.grocery_cache import invalidate_setting_cache
         gs = db.query(GrocerySetting).filter(GrocerySetting.store_id == store.id).first()
         if gs:
             gs.bill_template_id = pref.template_id

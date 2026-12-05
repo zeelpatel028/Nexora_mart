@@ -108,26 +108,10 @@ class InventoryTransaction(Base):
 
 
 # =========================================================================
-# 1. GROCERY STORE PRODUCT TABLES
+# 1. GROCERY STORE PRODUCT TABLES (Re-exported from app.stores.grocery.models)
 # =========================================================================
 
-from typing import TYPE_CHECKING
-if TYPE_CHECKING:
-    from app.stores.grocery.grocery_product.models import GroceryProduct, GroceryProductBatch
-
-class GroceryProductDetail(Base):
-    __tablename__ = "grocery_product_details_v2"
-
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()), index=True)
-    grocery_product_id = Column(String(36), ForeignKey("grocery_products.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
-    ingredients = Column(Text, nullable=True)
-    nutritional_info = Column(Text, nullable=True)
-    allergen_info = Column(Text, nullable=True)
-    country_of_origin = Column(String(100), default="India")
-    manufacturer = Column(String(200), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))
-
-    grocery_product = relationship("GroceryProduct")
+from app.stores.grocery.models.grocery_product_model import GroceryProductDetail  # noqa: E402,F401
 
 
 

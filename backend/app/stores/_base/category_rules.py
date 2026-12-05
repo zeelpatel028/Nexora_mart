@@ -35,7 +35,7 @@ class BaseCategoryRule:
 
 
 from typing import Dict
-from ..grocery.product.rules import GroceryRules, VegetableFruitRules
+from ..grocery.core.grocery_rules import GroceryRules, VegetableFruitRules
 from ..clothing.product.rules import ClothingRules, FootwearRules
 from ..medical.product.rules import MedicalRules
 

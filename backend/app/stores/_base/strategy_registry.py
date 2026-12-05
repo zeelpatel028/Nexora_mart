@@ -1,6 +1,6 @@
 from typing import Dict, List, Optional, Any
 from app.stores._base.strategy_base import BaseStoreTypeStrategy
-from app.stores.grocery.strategy import GroceryStoreStrategy
+from app.stores.grocery.core.grocery_strategy import GroceryStoreStrategy
 from app.stores.clothing.strategy import ClothingStoreStrategy
 from app.stores.medical.strategy import MedicalPharmacyStoreStrategy
 from app.stores.bookstore.strategy import BookstoreStoreStrategy

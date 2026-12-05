@@ -62,8 +62,8 @@ from app.employees.schemas import (
 )
 from app.main import app
 from app.models.store_type import StoreType
-from app.stores.grocery.grocery_product.schemas import GroceryProductCreate
-from app.stores.grocery.grocery_product.service import GroceryProductService
+from app.stores.grocery.schemas.grocery_product_schema import GroceryProductCreate
+from app.stores.grocery.services.grocery_product_service import GroceryProductService
 
 
 def _match_route(method: str, path: str):

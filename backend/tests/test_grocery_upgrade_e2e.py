@@ -32,7 +32,7 @@ from app.database.connection import (
 from app.models.user import User
 from app.models.store import Store
 from app.common.security import get_password_hash
-from app.models.grocery import (
+from app.stores.grocery.models import (
     GroceryProduct,
     GroceryProductBatch,
     GroceryStockMovement,
@@ -54,7 +54,7 @@ from app.models.grocery import (
     GroceryRefund,
     GroceryEmployee,
 )
-from app.schemas.grocery import (
+from app.stores.grocery.schemas import (
     GrocerySupplierCreate,
     GroceryProductCreate,
     PurchaseOrderCreate,
@@ -69,7 +69,7 @@ from app.schemas.grocery import (
     GroceryReturnItemInput,
     GroceryPrefixesUpdateRequest,
 )
-from app.services.grocery import (
+from app.stores.grocery.services import (
     GroceryPrefixService,
     GrocerySupplierService,
     GroceryProductService,
@@ -81,7 +81,7 @@ from app.services.grocery import (
     GroceryBackupService,
 )
 from app.database.migrations import ensure_grocery_schema
-from app.stores.grocery.dashboard_router import (
+from app.stores.grocery.routers.grocery_dashboard_router import (
     get_dashboard_overview,
     get_sales_report,
     get_inventory_valuation,

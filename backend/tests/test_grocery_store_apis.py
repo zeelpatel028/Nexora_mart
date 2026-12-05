@@ -28,25 +28,25 @@ from app.database.connection import (
 from app.models.user import User
 from app.models.store import Store
 from app.common.security import get_password_hash
-from app.stores.grocery.grocery_prefix.service import GroceryPrefixService
-from app.stores.grocery.grocery_lookup.service import GroceryLookupService
-from app.stores.grocery.grocery_supplier.service import GrocerySupplierService
-from app.stores.grocery.grocery_supplier.schemas import GrocerySupplierCreate
-from app.stores.grocery.grocery_product.service import GroceryProductService
-from app.stores.grocery.grocery_product.schemas import GroceryProductCreate
-from app.stores.grocery.grocery_purchase_order.service import GroceryPurchaseOrderService
-from app.stores.grocery.grocery_purchase_order.schemas import (
+from app.stores.grocery.services.grocery_prefix_service import GroceryPrefixService
+from app.stores.grocery.services.grocery_lookup_service import GroceryLookupService
+from app.stores.grocery.services.grocery_supplier_service import GrocerySupplierService
+from app.stores.grocery.schemas.grocery_supplier_schema import GrocerySupplierCreate
+from app.stores.grocery.services.grocery_product_service import GroceryProductService
+from app.stores.grocery.schemas.grocery_product_schema import GroceryProductCreate
+from app.stores.grocery.services.grocery_purchase_order_service import GroceryPurchaseOrderService
+from app.stores.grocery.schemas.grocery_purchase_order_schema import (
     PurchaseOrderCreate,
     PurchaseOrderReceiveRequest,
     PurchaseOrderPaymentRequest
 )
-from app.stores.grocery.grocery_billing.service import GroceryBillingService
-from app.stores.grocery.grocery_billing.schemas import MakeBillRequest, BillItemInput
-from app.stores.grocery.grocery_khata_customer.service import GroceryKhataCustomerService
-from app.stores.grocery.grocery_khata_customer.schemas import GroceryCustomerCreate, CustomerPaymentPayload
-from app.stores.grocery.grocery_setting.service import GrocerySettingService
-from app.stores.grocery.grocery_setting.schemas import GrocerySettingUpdate
-from app.stores.grocery.grocery_backup.service import GroceryBackupService
+from app.stores.grocery.services.grocery_billing_service import GroceryBillingService
+from app.stores.grocery.schemas.grocery_bill_schema import MakeBillRequest, BillItemInput
+from app.stores.grocery.services.grocery_customer_service import GroceryKhataCustomerService
+from app.stores.grocery.schemas.grocery_customer_schema import GroceryCustomerCreate, CustomerPaymentPayload
+from app.stores.grocery.services.grocery_setting_service import GrocerySettingService
+from app.stores.grocery.schemas.grocery_setting_schema import GrocerySettingUpdate
+from app.stores.grocery.services.grocery_backup_service import GroceryBackupService
 
 
 class TestGroceryStoreAPIs(unittest.TestCase):

@@ -67,7 +67,7 @@ def upgrade() -> None:
         )
         return
 
-    from app.stores.grocery.grocery_purchase_order.models import GroceryPurchaseOrder
+    from app.stores.grocery.models.grocery_purchase_order_model import GroceryPurchaseOrder
 
     rows = bind.execute(sa.text("SELECT * FROM grocery_purchase_orders")).mappings().all()
     saved = [dict(r) for r in rows]

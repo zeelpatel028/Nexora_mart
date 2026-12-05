@@ -20,9 +20,9 @@ if str(_BACKEND_DIR) not in sys.path:
 from app.config.database import Base, engine, SessionLocal
 import app.models  # Ensure all core models (Store, User, etc.) are in metadata
 from app.models.store import Store
-from app.stores.grocery.grocery_lookup.models import GroceryGSTRate, GroceryUnit
-from app.stores.grocery.grocery_prefix.models import GroceryPrefix, GroceryIdCounter
-from app.stores.grocery.grocery_setting.models import GrocerySetting
+from app.stores.grocery.models.grocery_lookup_model import GroceryGSTRate, GroceryUnit
+from app.stores.grocery.models.grocery_prefix_model import GroceryPrefix, GroceryIdCounter
+from app.stores.grocery.models.grocery_setting_model import GrocerySetting
 from app.utils.id_generator import DEFAULT_PREFIXES
 
 STANDARD_GST_RATES = [0.0, 5.0, 12.0, 18.0, 28.0]

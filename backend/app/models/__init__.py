@@ -120,7 +120,7 @@ from .store_specific_products import (
     AgroFertilizerDetail,
     AgroSeedDetail,
 )
-from app.stores.grocery.grocery_product.models import GroceryProduct, GroceryProductBatch
+from app.stores.grocery.models.grocery_product_model import GroceryProduct, GroceryProductBatch
 
 from .store_prefix import StorePrefix
 from .ledger import (
@@ -141,25 +141,26 @@ from .store_specific_operations import (
     FurnitureInventory, FurniturePurchaseOrder, FurniturePurchaseOrderItem, FurnitureInvoice, FurnitureInvoiceItem,
     AgroInventory, AgroPurchaseOrder, AgroPurchaseOrderItem, AgroInvoice, AgroInvoiceItem,
 )
-from app.stores.grocery.grocery_product.models import GroceryStockMovement
-from app.stores.grocery.grocery_supplier.models import GrocerySupplier
-from app.stores.grocery.grocery_khata_customer.models import GroceryCustomer
-from app.stores.grocery.grocery_prefix.models import GroceryPrefix, GroceryIdCounter, GroceryStorePrefix
-from app.stores.grocery.grocery_setting.models import GrocerySetting
-from app.stores.grocery.grocery_backup.models import GroceryBackup
-from app.stores.grocery.grocery_purchase_order.models import (
+from app.stores.grocery.models.grocery_product_model import GroceryStockMovement
+from app.stores.grocery.models.grocery_supplier_model import GrocerySupplier
+from app.stores.grocery.models.grocery_customer_model import GroceryCustomer
+from app.stores.grocery.models.grocery_prefix_model import GroceryPrefix, GroceryIdCounter, GroceryStorePrefix
+from app.stores.grocery.models.grocery_setting_model import GrocerySetting
+from app.stores.grocery.models.grocery_backup_model import GroceryBackup
+from app.stores.grocery.models.grocery_purchase_order_model import (
     GroceryPurchaseOrder as GroceryPO,
     GroceryOrder,
     GroceryOrderItem,
 )
-from app.stores.grocery.grocery_billing.models import (
+from app.stores.grocery.models.grocery_bill_model import (
     GroceryBill,
     GroceryBillItem,
     GroceryInvoice as GroceryBillInvoice,
 )
-from app.stores.grocery.grocery_finance.models import GroceryExpense, GroceryPayment
-from app.stores.grocery.grocery_returns.models import GroceryReturn, GroceryRefund
-from app.stores.grocery.grocery_employees.models import GroceryEmployee
+from app.stores.grocery.models.grocery_finance_model import GroceryExpense, GroceryPayment
+from app.stores.grocery.models.grocery_return_model import GroceryReturn, GroceryRefund
+from app.stores.grocery.models.grocery_employee_model import GroceryEmployee
+from app.stores.grocery.models.grocery_lookup_model import GroceryGSTRate, GroceryUnit
 
 # Store-wise independent models for all 8 stores
 from app.stores.clothing.customer.models import ClothingCustomer

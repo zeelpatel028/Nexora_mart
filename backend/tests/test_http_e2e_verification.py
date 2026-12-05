@@ -35,19 +35,19 @@ from app.auth.schemas import (
     VerifyOtpRequest,
 )
 from app.common.rate_limiter import RateLimiterService
-from app.stores.grocery.dashboard_router import get_dashboard_overview, get_sales_report
-from app.stores.grocery.grocery_billing.models import GroceryBill
-from app.stores.grocery.grocery_billing.schemas import BillItemInput, MakeBillRequest
-from app.stores.grocery.grocery_billing.service import GroceryBillingService
-from app.stores.grocery.grocery_product.models import GroceryProduct
-from app.stores.grocery.grocery_product.schemas import GroceryProductCreate
-from app.stores.grocery.grocery_product.service import GroceryProductService
-from app.stores.grocery.grocery_purchase_order.models import GroceryPurchaseOrder
-from app.stores.grocery.grocery_purchase_order.schemas import PurchaseOrderCreate
-from app.stores.grocery.grocery_purchase_order.service import GroceryPurchaseOrderService
-from app.stores.grocery.grocery_supplier.models import GrocerySupplier
-from app.stores.grocery.grocery_supplier.schemas import GrocerySupplierCreate
-from app.stores.grocery.grocery_supplier.service import GrocerySupplierService
+from app.stores.grocery.routers.grocery_dashboard_router import get_dashboard_overview, get_sales_report
+from app.stores.grocery.models.grocery_bill_model import GroceryBill
+from app.stores.grocery.schemas.grocery_bill_schema import BillItemInput, MakeBillRequest
+from app.stores.grocery.services.grocery_billing_service import GroceryBillingService
+from app.stores.grocery.models.grocery_product_model import GroceryProduct
+from app.stores.grocery.schemas.grocery_product_schema import GroceryProductCreate
+from app.stores.grocery.services.grocery_product_service import GroceryProductService
+from app.stores.grocery.models.grocery_purchase_order_model import GroceryPurchaseOrder
+from app.stores.grocery.schemas.grocery_purchase_order_schema import PurchaseOrderCreate
+from app.stores.grocery.services.grocery_purchase_order_service import GroceryPurchaseOrderService
+from app.stores.grocery.models.grocery_supplier_model import GrocerySupplier
+from app.stores.grocery.schemas.grocery_supplier_schema import GrocerySupplierCreate
+from app.stores.grocery.services.grocery_supplier_service import GrocerySupplierService
 
 
 def _match_route(method: str, path: str):

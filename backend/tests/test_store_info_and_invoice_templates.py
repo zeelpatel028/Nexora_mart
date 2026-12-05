@@ -19,21 +19,21 @@ from app.models.store_type import StoreType
 from app.models.user import User
 from app.auth.schemas import UserRegisterRequest
 from app.stores._legacy.schemas.invoice_schema import InvoiceCreate, InvoiceItemCreate
-from app.stores.grocery.grocery_billing.schemas import MakeBillRequest, BillItemInput
-from app.stores.grocery.grocery_product.service import GroceryProductService
-from app.stores.grocery.grocery_product.schemas import GroceryProductCreate
-from app.stores.grocery.grocery_khata_customer.service import GroceryKhataCustomerService
-from app.stores.grocery.grocery_khata_customer.schemas import GroceryCustomerCreate
+from app.stores.grocery.schemas.grocery_bill_schema import MakeBillRequest, BillItemInput
+from app.stores.grocery.services.grocery_product_service import GroceryProductService
+from app.stores.grocery.schemas.grocery_product_schema import GroceryProductCreate
+from app.stores.grocery.services.grocery_customer_service import GroceryKhataCustomerService
+from app.stores.grocery.schemas.grocery_customer_schema import GroceryCustomerCreate
 from app.auth.service import AuthService
 from app.stores._legacy.services.billing_service import BillingService
-from app.stores.grocery.grocery_billing.service import GroceryBillingService
+from app.stores.grocery.services.grocery_billing_service import GroceryBillingService
 from app.stores._platform.store_routes import get_store_info, update_store_info
 from app.stores._legacy.v1_routes.settings_router import (
     get_invoice_template_preference,
     update_invoice_template_preference,
 )
 from app.stores._legacy.v1_routes.billing_router import get_invoice_pdf as standard_get_invoice_pdf
-from app.stores.grocery.grocery_billing.router import get_invoice_pdf as grocery_get_invoice_pdf
+from app.stores.grocery.routers.grocery_billing_router import get_invoice_pdf as grocery_get_invoice_pdf
 
 
 class TestStoreInfoAndInvoiceTemplates(unittest.TestCase):
