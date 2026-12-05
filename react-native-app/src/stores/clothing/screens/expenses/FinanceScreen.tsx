@@ -21,6 +21,7 @@ import AppInput from '../../components/common/AppInput';
 import EmptyState from '../../components/common/EmptyState';
 import Loader from '../../components/common/Loader';
 import AppIcon from '../../components/icons/AppIcon';
+import CalendarDatePicker from '../../../../components/common/CalendarDatePicker';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 const QUICK_CATEGORIES = ['Rent', 'Electricity', 'Staff Salary', 'Transport', 'Packaging', 'Maintenance', 'Other'];
@@ -428,11 +429,11 @@ export const FinanceScreen: React.FC = () => {
                 onChangeText={setAmount}
                 required
               />
-              <AppInput
-                label="Date (YYYY-MM-DD)"
-                placeholder="2026-11-26"
+              <CalendarDatePicker
+                label="Expense Date"
+                required
                 value={expenseDate}
-                onChangeText={setExpenseDate}
+                onChange={setExpenseDate}
               />
 
               <Text style={[styles.chipGroupLabel, { color: colors.textSecondary }]}>

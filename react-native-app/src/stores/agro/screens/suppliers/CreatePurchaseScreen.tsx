@@ -17,6 +17,7 @@ import AppHeader from '../../components/layout/AppHeader';
 import AppInput from '../../components/common/AppInput';
 import AppButton from '../../components/common/AppButton';
 import AppCard from '../../components/common/AppCard';
+import CalendarDatePicker from '../../../../components/common/CalendarDatePicker';
 import { BuildingIcon, CloseIcon } from '../../components/branding/Icons';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -294,11 +295,12 @@ export const CreatePurchaseScreen: React.FC = () => {
                   />
                 </View>
                 <View style={{ flex: 1, marginLeft: 6 }}>
-                  <AppInput
+                  <CalendarDatePicker
                     label="Expiry"
-                    placeholder="YYYY-MM-DD"
+                    placeholder="Select date"
                     value={line.expiry_date}
-                    onChangeText={(t) => updateLine(idx, 'expiry_date', t)}
+                    onChange={(t) => updateLine(idx, 'expiry_date', t)}
+                    allowClear
                   />
                 </View>
               </View>

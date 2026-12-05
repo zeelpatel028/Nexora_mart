@@ -124,6 +124,8 @@ def initialize_database():
                     logger.warning(f"Notice: Alembic stamp on fresh DB encountered ({e})")
             else:
                 run_db_migrations()
+            from app.stores._platform.migrations import ensure_invoice_pref_schema
+            ensure_invoice_pref_schema(engine)
             seed_initial_data()
             _db_initialized = True
         except Exception as e:

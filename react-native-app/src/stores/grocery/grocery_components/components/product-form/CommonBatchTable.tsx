@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView } from 
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../hooks/useTheme';
 import { ProductBatchItem } from '../../utils/commonTypes';
+import CalendarDatePicker from '../../../../../components/common/CalendarDatePicker';
 
 interface CommonBatchTableProps {
   batches: ProductBatchItem[];
@@ -88,7 +89,7 @@ export const CommonBatchTable: React.FC<CommonBatchTableProps> = ({
             {/* Header */}
             <View style={[styles.row, styles.tableHeader, { backgroundColor: colors.surfaceSubtle }]}>
               <Text style={[styles.th, { width: 110, color: colors.textSecondary }]}>Batch No.</Text>
-              <Text style={[styles.th, { width: 105, color: colors.textSecondary }]}>Expiry (YYYY-MM-DD)</Text>
+              <Text style={[styles.th, { width: 122, color: colors.textSecondary }]}>Expiry Date</Text>
               <Text style={[styles.th, { width: 75, color: colors.textSecondary }]}>Qty</Text>
               <Text style={[styles.th, { width: 85, color: colors.textSecondary }]}>Cost (₹)</Text>
               <Text style={[styles.th, { width: 85, color: colors.textSecondary }]}>Sell (₹)</Text>
@@ -119,13 +120,12 @@ export const CommonBatchTable: React.FC<CommonBatchTableProps> = ({
                   />
                 </View>
 
-                <View style={[styles.td, { width: 105 }]}>
-                  <TextInput
-                    style={[styles.input, { backgroundColor: colors.surface, color: colors.textPrimary, borderColor: colors.border }]}
+                <View style={[styles.td, { width: 122 }]}>
+                  <CalendarDatePicker
+                    compact
                     value={b.expiry_date}
-                    onChangeText={(val) => handleUpdateBatch(idx, 'expiry_date', val)}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={colors.textMuted}
+                    onChange={(val) => handleUpdateBatch(idx, 'expiry_date', val)}
+                    placeholder="Select date"
                   />
                 </View>
 

@@ -135,7 +135,7 @@ export const LoginScreen: React.FC = () => {
     setErrorMsg('');
     setLoading(true);
     try {
-      await login({ email: trimmedEmail, password }, { postAuthDelayMs: 3000 });
+      await login({ email: trimmedEmail, password });
     } catch (err: any) {
       if (!isMountedRef.current) return;
       const status = err?.status || err?.statusCode;

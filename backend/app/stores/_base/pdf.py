@@ -24,8 +24,8 @@ def generate_invoice_pdf(invoice_data: Dict[str, Any]) -> bytes:
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
         from reportlab.lib import colors
 
-        tpl = str(invoice_data.get("template_id") or "modern_orange").strip().lower()
         prefs = invoice_data.get("invoice_preferences") or {}
+        tpl = str(invoice_data.get("template_id") or prefs.get("template_id") or "modern_orange").strip().lower()
         show_addr = prefs.get("show_store_address", True)
         show_owner = prefs.get("show_owner_contact", True)
         show_gst = prefs.get("show_gst", True)
@@ -52,12 +52,20 @@ def generate_invoice_pdf(invoice_data: Dict[str, Any]) -> bytes:
         elements = []
         styles = getSampleStyleSheet()
 
-        accent_hex = {
+        default_hex = {
             "modern_orange": "#F57C00",
             "classic_clean": "#1E293B",
             "thermal_compact": "#111827",
             "minimal_gst": "#0F766E",
+            "executive_striped": "#2563EB",
+            "royal_boxed": "#7C3AED",
         }.get(tpl, "#F57C00")
+        raw_accent = str(prefs.get("accent_color") or invoice_data.get("accent_color") or "").strip().upper()
+        accent_hex = (
+            raw_accent
+            if len(raw_accent) == 7 and raw_accent.startswith("#") and all(c in "0123456789ABCDEF" for c in raw_accent[1:])
+            else default_hex
+        )
         brand_color = colors.HexColor(accent_hex)
         dark_text = colors.HexColor("#1F2937")
         muted_text = colors.HexColor("#6B7280")
@@ -70,7 +78,7 @@ def generate_invoice_pdf(invoice_data: Dict[str, Any]) -> bytes:
             parent=styles["Normal"],
             fontName="Helvetica-Bold",
             fontSize=14 if tpl == "thermal_compact" else 20,
-            textColor=brand_color,
+            textColor=colors.white if tpl in ("executive_striped", "royal_boxed") else brand_color,
             spaceAfter=4,
         )
         sub_style = ParagraphStyle(
@@ -81,7 +89,24 @@ def generate_invoice_pdf(invoice_data: Dict[str, Any]) -> bytes:
             textColor=muted_text,
             spaceAfter=2,
         )
-        elements.append(Paragraph(store_name, title_style))
+        if tpl in ("executive_striped", "royal_boxed"):
+            banner_tag = "EXECUTIVE TAX INVOICE" if tpl == "executive_striped" else "TAX INVOICE"
+            banner_tbl = Table(
+                [[Paragraph(store_name, title_style), Paragraph(banner_tag, ParagraphStyle("BTag", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=11, textColor=colors.white, alignment=2))]],
+                colWidths=[360, 180],
+            )
+            banner_tbl.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), brand_color),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                ("TOPPADDING", (0, 0), (-1, -1), 10),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+            ]))
+            elements.append(banner_tbl)
+            elements.append(Spacer(1, 6))
+        else:
+            elements.append(Paragraph(store_name, title_style))
 
         header_lines = []
         if show_addr and invoice_data.get("store_address"):
@@ -169,18 +194,24 @@ def generate_invoice_pdf(invoice_data: Dict[str, Any]) -> bytes:
                 table_data.append([name, _format_curr(rate_val), gst, tax_amt, qty, tot])
 
             items_table = Table(table_data, colWidths=[180, 75, 55, 75, 65, 90])
-            items_table.setStyle(TableStyle([
+            table_style_cmds = [
                 ('BACKGROUND', (0, 0), (-1, 0), brand_color),
                 ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
                 ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
                 ('FONTSIZE', (0, 0), (-1, 0), 9),
                 ('BOTTOMPADDING', (0, 0), (-1, 0), 6),
-                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+                ('TOPPADDING', (0, 0), (-1, 0), 6),
                 ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, gray_bg]),
                 ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
                 ('FONTSIZE', (0, 1), (-1, -1), 9),
                 ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
-            ]))
+            ]
+            if tpl in ("classic_clean", "royal_boxed"):
+                table_style_cmds.append(('BOX', (0, 0), (-1, -1), 1.0, brand_color))
+                table_style_cmds.append(('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")))
+            else:
+                table_style_cmds.append(('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")))
+            items_table.setStyle(TableStyle(table_style_cmds))
             elements.append(items_table)
             elements.append(Spacer(1, 14))
 

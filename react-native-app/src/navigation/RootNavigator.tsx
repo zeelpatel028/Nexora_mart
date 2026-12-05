@@ -12,16 +12,8 @@ export const RootNavigator: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const { storeType } = useStore();
   const { isDark, colors, brandColors } = useTheme();
-  const [minSplashDone, setMinSplashDone] = React.useState(false);
 
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setMinSplashDone(true);
-    }, 3300);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const showSplash = isLoading || !minSplashDone;
+  const showSplash = isLoading;
 
   const SplashComponent = React.useMemo(
     () => getStoreScreen('grocery', 'Splash'),

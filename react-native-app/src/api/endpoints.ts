@@ -125,6 +125,8 @@ export const Endpoints = {
     SALES_ANALYTICS: '/reports/sales-analytics',
     CATEGORY_PERFORMANCE: '/reports/category-performance',
     INVENTORY_VALUATION: '/reports/inventory-valuation',
+    COMPREHENSIVE: '/reports/comprehensive',
+    DOWNLOAD_PDF: '/reports/download-pdf',
   },
 
   UNITS: {

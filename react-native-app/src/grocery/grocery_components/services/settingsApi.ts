@@ -29,6 +29,14 @@ export const settingsApi = {
     return apiClient.post('/grocery/backup/restore', payload);
   },
 
+  exportCsvBackup: async (params?: { start_date?: string; end_date?: string; sections?: string }) => {
+    return apiClient.get('/grocery/backup/export-csv', { params });
+  },
+
+  restoreCsvBackup: async (payload: { files: Record<string, string>; skip_duplicates?: boolean }) => {
+    return apiClient.post('/grocery/backup/restore-csv', payload);
+  },
+
   getInvoiceTemplate: async () => {
     return apiClient.get('/settings/invoice-template');
   },

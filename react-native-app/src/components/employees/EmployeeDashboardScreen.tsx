@@ -22,6 +22,7 @@ import AppButton from '../../stores/grocery/grocery_components/components/common
 import AppInput from '../../stores/grocery/grocery_components/components/common/AppInput';
 import AppIcon, { IconName } from '../../stores/grocery/grocery_components/components/icons/AppIcon';
 import EmptyState from '../../stores/grocery/grocery_components/components/common/EmptyState';
+import CalendarDatePicker from '../common/CalendarDatePicker';
 import { formatCurrency } from '../../stores/grocery/grocery_components/utils/formatters';
 
 const LEAVE_TYPES = ['casual', 'sick', 'paid', 'unpaid'];
@@ -536,8 +537,19 @@ export const EmployeeDashboardScreen: React.FC = () => {
                   );
                 })}
               </View>
-              <AppInput label="Start Date (YYYY-MM-DD)" required value={startDate} onChangeText={setStartDate} />
-              <AppInput label="End Date (YYYY-MM-DD)" required value={endDate} onChangeText={setEndDate} />
+              <CalendarDatePicker
+                label="Start Date"
+                required
+                value={startDate}
+                onChange={setStartDate}
+              />
+              <CalendarDatePicker
+                label="End Date"
+                required
+                minDate={startDate}
+                value={endDate}
+                onChange={setEndDate}
+              />
               <AppInput
                 label="Reason"
                 required

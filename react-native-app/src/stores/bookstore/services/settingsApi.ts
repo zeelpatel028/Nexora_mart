@@ -24,6 +24,14 @@ export const settingsApi = {
     return res && (res as any).data !== undefined ? (res as any).data : res;
   },
 
+  exportCsvBackup: async (params?: { start_date?: string; end_date?: string; sections?: string }) => {
+    return apiClient.get('/settings/backup/export-csv', { params });
+  },
+
+  restoreCsvBackup: async (payload: { files: Record<string, string>; skip_duplicates?: boolean }) => {
+    return apiClient.post('/settings/backup/restore-csv', payload);
+  },
+
   getInvoiceTemplate: async () => {
     return apiClient.get('/settings/invoice-template');
   },

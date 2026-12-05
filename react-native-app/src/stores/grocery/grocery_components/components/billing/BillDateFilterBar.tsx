@@ -5,13 +5,12 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Modal,
-  TextInput,
 } from 'react-native';
 import { useTheme } from '../../hooks/useTheme';
 import { ChevronLeftIcon, ChevronRightIcon } from '../branding/Icons';
 import { BillDateFilter } from '../../utils/billingTypes';
 import { formatCurrency } from '../../utils/formatters';
+import CalendarDatePicker from '../../../../../components/common/CalendarDatePicker';
 
 interface BillDateFilterBarProps {
   currentFilter: BillDateFilter;
@@ -44,7 +43,6 @@ export const BillDateFilterBar: React.FC<BillDateFilterBarProps> = ({
 }) => {
   const { colors, brandColors } = useTheme();
   const [customModalVisible, setCustomModalVisible] = useState(false);
-  const [customDateInput, setCustomDateInput] = useState(currentFilter.dateStr || getTodayStr());
 
   const todayStr = getTodayStr();
   const yesterdayStr = getYesterdayStr();
@@ -82,16 +80,6 @@ export const BillDateFilterBar: React.FC<BillDateFilterBarProps> = ({
       type: 'all',
       label: 'All Bills',
     });
-  };
-
-  const handleApplyCustomDate = () => {
-    if (!customDateInput.trim()) return;
-    onSelectFilter({
-      type: 'custom',
-      dateStr: customDateInput.trim(),
-      label: customDateInput.trim(),
-    });
-    setCustomModalVisible(false);
   };
 
   const shiftDay = (delta: number) => {
@@ -268,59 +256,27 @@ export const BillDateFilterBar: React.FC<BillDateFilterBarProps> = ({
         ) : null}
       </View>
 
-      {/* Custom Date Modal */}
-      <Modal visible={customModalVisible} transparent animationType="fade" onRequestClose={() => setCustomModalVisible(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Select Bill Date</Text>
-            <Text style={[styles.modalSubtitle, { color: colors.textMuted }]}>
-              Enter date in YYYY-MM-DD format to view bills for that specific date.
-            </Text>
-
-            <TextInput
-              style={[
-                styles.modalInput,
-                { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary },
-              ]}
-              value={customDateInput}
-              onChangeText={setCustomDateInput}
-              placeholder="YYYY-MM-DD (e.g. 2026-11-12)"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="numbers-and-punctuation"
-            />
-
-            <View style={styles.quickPresetsRow}>
-              <TouchableOpacity
-                style={[styles.presetBtn, { backgroundColor: colors.surfaceSubtle }]}
-                onPress={() => setCustomDateInput(todayStr)}
-              >
-                <Text style={{ fontSize: 12, color: colors.textPrimary }}>Today</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.presetBtn, { backgroundColor: colors.surfaceSubtle }]}
-                onPress={() => setCustomDateInput(yesterdayStr)}
-              >
-                <Text style={{ fontSize: 12, color: colors.textPrimary }}>Yesterday</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity
-                style={[styles.cancelBtn, { borderColor: colors.border }]}
-                onPress={() => setCustomModalVisible(false)}
-              >
-                <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.applyBtn, { backgroundColor: brandColors.primary }]}
-                onPress={handleApplyCustomDate}
-              >
-                <Text style={{ color: '#FFF', fontWeight: '700' }}>Apply Date</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {/* Visual Calendar Date Picker Modal */}
+      <CalendarDatePicker
+        label="Select Bill Date"
+        value={currentFilter.dateStr || todayStr}
+        maxDate={todayStr}
+        externalVisible={customModalVisible}
+        onExternalClose={() => setCustomModalVisible(false)}
+        renderTrigger={() => null}
+        onChange={(dateStr) => {
+          if (dateStr) {
+            const isToday = dateStr === todayStr;
+            const isYest = dateStr === yesterdayStr;
+            onSelectFilter({
+              type: isToday ? 'today' : isYest ? 'yesterday' : 'custom',
+              dateStr,
+              label: isToday ? 'Today' : isYest ? 'Yesterday' : dateStr,
+            });
+          }
+          setCustomModalVisible(false);
+        }}
+      />
     </View>
   );
 };

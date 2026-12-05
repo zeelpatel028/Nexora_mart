@@ -55,7 +55,6 @@ export const EmployeeDetailScreen: React.FC = () => {
   // Credentials modal
   const [showCredModal, setShowCredModal] = useState(false);
   const [credEmail, setCredEmail] = useState('');
-  const [credPassword, setCredPassword] = useState('');
   const [generatedCreds, setGeneratedCreds] = useState<EmployeeCredentialsResponse | null>(null);
   const [generatingCreds, setGeneratingCreds] = useState(false);
 
@@ -126,7 +125,6 @@ export const EmployeeDetailScreen: React.FC = () => {
     try {
       const creds = await employeeService.generateCredentials(employee.id, {
         email: credEmail.trim().toLowerCase(),
-        password: credPassword.trim() || undefined,
       });
       setGeneratedCreds(creds);
       showToast('Credentials generated securely');
@@ -232,7 +230,6 @@ export const EmployeeDetailScreen: React.FC = () => {
                   variant="secondary"
                   onPress={() => {
                     setGeneratedCreds(null);
-                    setCredPassword('');
                     setShowCredModal(true);
                   }}
                 />
@@ -427,14 +424,11 @@ export const EmployeeDetailScreen: React.FC = () => {
                   value={credEmail}
                   onChangeText={setCredEmail}
                 />
-                <AppInput
-                  label="Custom Password (Optional)"
-                  placeholder="Leave blank to auto-generate"
-                  value={credPassword}
-                  onChangeText={setCredPassword}
-                />
+                <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 10 }}>
+                  A strong temporary password is generated automatically and displayed only once.
+                </Text>
                 <AppButton
-                  title="Generate Secure Password"
+                  title={employee?.has_login ? 'Reset & Generate Password' : 'Generate Secure Password'}
                   onPress={handleGenerateCredentials}
                   loading={generatingCreds}
                 />

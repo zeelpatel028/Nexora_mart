@@ -1,4 +1,4 @@
-from typing import Dict, Any
+from typing import Dict, List, Optional, Any
 from pydantic import BaseModel
 
 
@@ -15,3 +15,13 @@ class GroceryBackupResponse(BaseModel):
 
 class RestoreBackupRequest(BaseModel):
     backup_data: Dict[str, Any]
+
+
+class CsvExportRequest(BaseModel):
+    sections: Optional[List[str]] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+
+
+class CsvRestoreRequest(BaseModel):
+    files: Dict[str, str]

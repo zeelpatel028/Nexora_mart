@@ -29,6 +29,8 @@ from .schemas import (
 )
 from .service import StoreModuleService
 from .queries import StoreQueries
+from .comprehensive_report_service import ComprehensiveReportService
+from .report_pdf import generate_comprehensive_report_pdf
 
 
 def build_home_router(M: StoreModelsBundle, service_cls=StoreModuleService) -> APIRouter:
@@ -485,5 +487,39 @@ def build_report_router(M: StoreModelsBundle, service_cls=StoreModuleService) ->
             "inventory": service_cls.get_inventory_valuation(db, M, store.id),
             "sales_7d": service_cls.get_sales_report(db, M, store.id, period="daily", days=7),
         }
+
+    @router.get("/comprehensive")
+    def comprehensive_report(
+        period: str = Query("week"),
+        start_date: Optional[str] = Query(None),
+        end_date: Optional[str] = Query(None),
+        db: Session = Depends(get_db),
+        store: Store = Depends(store_dep),
+    ):
+        return ComprehensiveReportService.build_report(
+            db, store, period=period, start_date=start_date, end_date=end_date
+        )
+
+    @router.get("/download-pdf")
+    def download_report_pdf(
+        period: str = Query("week"),
+        start_date: Optional[str] = Query(None),
+        end_date: Optional[str] = Query(None),
+        sections: Optional[str] = Query(None),
+        db: Session = Depends(get_db),
+        store: Store = Depends(store_dep),
+    ):
+        report_data = ComprehensiveReportService.build_report(
+            db, store, period=period, start_date=start_date, end_date=end_date
+        )
+        sec_list = [s.strip() for s in sections.split(",") if s.strip()] if sections else None
+        pdf_bytes = generate_comprehensive_report_pdf(report_data, selected_sections=sec_list)
+        rng = report_data.get("filters") or {}
+        fname = f"{M.store_key}_report_{rng.get('start_date', 'report')}_to_{rng.get('end_date', 'report')}.pdf"
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        )
 
     return router

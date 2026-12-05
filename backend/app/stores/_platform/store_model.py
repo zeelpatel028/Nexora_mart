@@ -229,6 +229,7 @@ class StoreInvoicePreference(Base):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     store_id = Column(Integer, ForeignKey("stores.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
     template_id = Column(String(50), default="modern_orange", nullable=False)
+    accent_color = Column(String(30), default="#F57C00", nullable=True)
     show_store_address = Column(Boolean, default=True, nullable=False)
     show_owner_contact = Column(Boolean, default=True, nullable=False)
     show_gst = Column(Boolean, default=True, nullable=False)

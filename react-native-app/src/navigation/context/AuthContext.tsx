@@ -70,11 +70,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (savedUser) setUser(savedUser);
         if (savedStore) setStore(savedStore);
 
+        // Unblock initial splash immediately when cached session exists; verify /auth/me in background
+        if (savedUser) {
+          setIsLoading(false);
+          fetchMeAndStore()
+            .then((freshUser) => {
+              if (freshUser) setUser(freshUser);
+            })
+            .catch(async (err: any) => {
+              if (err?.status === 401) {
+                await storage.clearAuth();
+                setToken(null);
+                setUser(null);
+                setStore(null);
+              }
+            });
+          return;
+        }
+
         try {
           const freshUser = await fetchMeAndStore();
           if (freshUser) setUser(freshUser);
         } catch (err: any) {
-          if (err.status === 401) {
+          if (err?.status === 401) {
             await storage.clearAuth();
             setToken(null);
             setUser(null);
@@ -102,7 +120,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const jwt = res.access_token || res.token || null;
     if (jwt) {
       await storage.setAuthToken(jwt);
-      await storage.setSessionExpiresAt(Date.now() + 15 * 60 * 60 * 1000);
+      const refreshMs =
+        typeof (res as any).refresh_expires_in === 'number' && (res as any).refresh_expires_in > 0
+          ? (res as any).refresh_expires_in * 1000
+          : 3 * 24 * 60 * 60 * 1000;
+      await storage.setSessionExpiresAt(Date.now() + refreshMs);
     }
     if (res.refresh_token) await storage.setRefreshToken(res.refresh_token);
     if (res.user) await storage.setUser(res.user);

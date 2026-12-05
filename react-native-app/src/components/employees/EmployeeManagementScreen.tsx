@@ -32,8 +32,10 @@ import {
 import AppHeader from '../../stores/grocery/grocery_components/components/layout/AppHeader';
 import AppButton from '../../stores/grocery/grocery_components/components/common/AppButton';
 import AppInput from '../../stores/grocery/grocery_components/components/common/AppInput';
+import AppCard from '../../stores/grocery/grocery_components/components/common/AppCard';
 import AppIcon from '../../stores/grocery/grocery_components/components/icons/AppIcon';
 import EmptyState from '../../stores/grocery/grocery_components/components/common/EmptyState';
+import CalendarDatePicker from '../common/CalendarDatePicker';
 import { formatCurrency } from '../../stores/grocery/grocery_components/utils/formatters';
 import { countGrantedModules } from './permissionConfig';
 
@@ -96,7 +98,6 @@ export const EmployeeManagementScreen: React.FC = () => {
   // Credentials Modal
   const [credModalEmp, setCredModalEmp] = useState<Employee | null>(null);
   const [credEmail, setCredEmail] = useState('');
-  const [credPassword, setCredPassword] = useState('');
   const [generatedCreds, setGeneratedCreds] = useState<EmployeeCredentialsResponse | null>(null);
   const [generatingCreds, setGeneratingCreds] = useState(false);
 
@@ -339,7 +340,6 @@ export const EmployeeManagementScreen: React.FC = () => {
   const openCredModal = (emp: Employee) => {
     setCredModalEmp(emp);
     setCredEmail(emp.login_email || emp.email || '');
-    setCredPassword('');
     setGeneratedCreds(null);
   };
 
@@ -353,7 +353,6 @@ export const EmployeeManagementScreen: React.FC = () => {
     try {
       const creds = await employeeService.generateCredentials(credModalEmp.id, {
         email: credEmail.trim().toLowerCase(),
-        password: credPassword.trim() || undefined,
       });
       setGeneratedCreds(creds);
       showToast('Login credentials generated securely');
@@ -539,26 +538,45 @@ export const EmployeeManagementScreen: React.FC = () => {
           contentContainerStyle={{ padding: 14, paddingBottom: 32 + insets.bottom }}
           ListHeaderComponent={
             <View>
-              {/* KPI Strip */}
-              <View style={styles.kpiRow}>
-                <View style={[styles.kpiCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
-                  <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>Active Staff</Text>
-                  <Text style={[styles.kpiVal, { color: brandColors.primaryOrange }]}>
+              {/* Customer-Style 3-Column Admin Summary Bar */}
+              <View
+                style={[
+                  styles.summaryBar,
+                  { backgroundColor: colors.cardBg, borderColor: colors.cardBorder },
+                ]}
+              >
+                <View style={styles.summaryBox}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>Active Staff</Text>
+                  <Text style={[styles.summaryVal, { color: brandColors.primaryOrange }]}>
                     {summary.active_count}
                     <Text style={{ fontSize: 12, color: colors.textMuted }}>/{summary.total_count}</Text>
                   </Text>
+                  <Text style={[styles.summarySub, { color: colors.textMuted }]}>Staff Members</Text>
                 </View>
-                <View style={[styles.kpiCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
-                  <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>Monthly Payroll</Text>
-                  <Text style={[styles.kpiVal, { color: '#2EAD64' }]} numberOfLines={1}>
+                <View
+                  style={[
+                    styles.summaryBox,
+                    styles.summaryBoxMiddle,
+                    { borderColor: colors.borderLight },
+                  ]}
+                >
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>Monthly Payroll</Text>
+                  <Text style={[styles.summaryVal, { color: '#2EAD64' }]} numberOfLines={1}>
                     {formatCurrency(summary.monthly_payroll)}
                   </Text>
+                  <Text style={[styles.summarySub, { color: colors.textMuted }]}>Salary Budget</Text>
                 </View>
-                <View style={[styles.kpiCard, { backgroundColor: colors.cardBg, borderColor: colors.cardBorder }]}>
-                  <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>Pending Leaves</Text>
-                  <Text style={[styles.kpiVal, { color: summary.pending_leaves > 0 ? '#E53935' : colors.textPrimary }]}>
+                <View style={styles.summaryBox}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>Pending Leaves</Text>
+                  <Text
+                    style={[
+                      styles.summaryVal,
+                      { color: summary.pending_leaves > 0 ? '#E53935' : colors.textPrimary },
+                    ]}
+                  >
                     {summary.pending_leaves}
                   </Text>
+                  <Text style={[styles.summarySub, { color: colors.textMuted }]}>Requests</Text>
                 </View>
               </View>
 
@@ -665,7 +683,7 @@ export const EmployeeManagementScreen: React.FC = () => {
             const permCount = countGrantedModules(item.permissions);
 
             return (
-              <View
+              <AppCard
                 style={[
                   styles.empCard,
                   {
@@ -689,6 +707,11 @@ export const EmployeeManagementScreen: React.FC = () => {
                             ? '#3D240E'
                             : '#FFF3E0'
                           : colors.surfaceSubtle,
+                        borderColor: item.is_active
+                          ? isDark
+                            ? brandColors.darkOrange
+                            : '#FFE0B2'
+                          : colors.borderLight,
                       },
                     ]}
                   >
@@ -824,7 +847,7 @@ export const EmployeeManagementScreen: React.FC = () => {
                     <AppIcon name="trash" size={14} color="#E53935" />
                   </TouchableOpacity>
                 </View>
-              </View>
+              </AppCard>
             );
           }}
         />
@@ -1262,11 +1285,11 @@ export const EmployeeManagementScreen: React.FC = () => {
                 value={formSalary}
                 onChangeText={setFormSalary}
               />
-              <AppInput
-                label="Joining Date (YYYY-MM-DD)"
-                placeholder="2026-12-05"
+              <CalendarDatePicker
+                label="Joining Date"
+                placeholder="Select joining date"
                 value={formJoinDate}
-                onChangeText={setFormJoinDate}
+                onChange={setFormJoinDate}
               />
               <AppInput
                 label="Notes"
@@ -1356,12 +1379,20 @@ export const EmployeeManagementScreen: React.FC = () => {
                       value={credEmail}
                       onChangeText={setCredEmail}
                     />
-                    <AppInput
-                      label="Custom Password (Optional)"
-                      placeholder="Leave blank to auto-generate strong password"
-                      value={credPassword}
-                      onChangeText={setCredPassword}
-                    />
+                    <View
+                      style={{
+                        borderRadius: 10,
+                        borderWidth: 1,
+                        borderColor: colors.borderLight,
+                        backgroundColor: colors.background,
+                        padding: 10,
+                        marginBottom: 4,
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 17 }}>
+                        A strong temporary password is generated automatically and shown only once after creation.
+                      </Text>
+                    </View>
                   </>
                 )}
 
@@ -1400,11 +1431,12 @@ export const EmployeeManagementScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
             <ScrollView showsVerticalScrollIndicator={false}>
-              <AppInput
-                label="Salary Month (YYYY-MM)"
+              <CalendarDatePicker
+                label="Salary Month"
+                mode="month"
                 required
                 value={salMonthInput}
-                onChangeText={setSalMonthInput}
+                onChange={setSalMonthInput}
               />
               <AppInput
                 label="Base Salary (₹)"
@@ -1459,10 +1491,11 @@ export const EmployeeManagementScreen: React.FC = () => {
 
               {salStatus === 'paid' && (
                 <>
-                  <AppInput
-                    label="Payment Date (YYYY-MM-DD)"
+                  <CalendarDatePicker
+                    label="Payment Date"
+                    placeholder="Select payment date"
                     value={salPayDate}
-                    onChangeText={setSalPayDate}
+                    onChange={setSalPayDate}
                   />
                   <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>Payment Method</Text>
                   <View style={[styles.filterRow, { marginBottom: 12 }]}>
@@ -1563,6 +1596,36 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   tabLabel: { fontSize: 13, fontWeight: '800' },
+  summaryBar: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    marginBottom: 12,
+  },
+  summaryBox: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  summaryBoxMiddle: {
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+  },
+  summaryLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  summaryVal: {
+    fontSize: 16,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  summarySub: {
+    fontSize: 10,
+    marginTop: 1,
+  },
   kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   kpiCard: {
     flex: 1,
@@ -1595,6 +1658,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     marginBottom: 12,
+    padding: 0,
     overflow: 'hidden',
   },
   empTopRow: {
@@ -1605,7 +1669,8 @@ const styles = StyleSheet.create({
   avatar: {
     width: 46,
     height: 46,
-    borderRadius: 14,
+    borderRadius: 12,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

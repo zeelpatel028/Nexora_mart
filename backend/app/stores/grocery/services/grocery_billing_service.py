@@ -450,6 +450,7 @@ class GroceryBillingService:
             pref = None
         pref_dict = {
             "template_id": bill.template_id or (pref.template_id if pref else "modern_orange"),
+            "accent_color": (getattr(pref, "accent_color", None) if pref else None) or "#F57C00",
             "show_store_address": bool(pref.show_store_address) if pref else True,
             "show_owner_contact": bool(pref.show_owner_contact) if pref else True,
             "show_gst": bool(pref.show_gst) if pref else True,

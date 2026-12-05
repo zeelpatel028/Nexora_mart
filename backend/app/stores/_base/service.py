@@ -963,6 +963,13 @@ class StoreModuleService:
             pay_status = "paid" if paid_amt >= grand_total - 0.01 else "unpaid"
             paid_at = now if pay_status == "paid" else None
 
+        resolved_tpl = (data.template_id or "").strip()
+        if not resolved_tpl:
+            try:
+                pref = db.query(StoreInvoicePreference).filter(StoreInvoicePreference.store_id == store.id).first()
+                resolved_tpl = pref.template_id if pref and pref.template_id else "modern_orange"
+            except Exception:
+                resolved_tpl = "modern_orange"
         bill = M.Bill(
             store_id=store.id,
             user_id=user_id,
@@ -981,7 +988,7 @@ class StoreModuleService:
             idempotency_key=data.idempotency_key,
             payment_status=pay_status,
             paid_at=paid_at,
-            template_id=data.template_id,
+            template_id=resolved_tpl,
             created_by=user_id,
             created_at=now,
         )
@@ -1142,6 +1149,7 @@ class StoreModuleService:
             pref = None
         detail["invoice_preferences"] = {
             "template_id": b.template_id or (pref.template_id if pref else "modern_orange"),
+            "accent_color": (getattr(pref, "accent_color", None) if pref else None) or "#F57C00",
             "show_store_address": bool(pref.show_store_address) if pref else True,
             "show_owner_contact": bool(pref.show_owner_contact) if pref else True,
             "show_gst": bool(pref.show_gst) if pref else True,
@@ -1161,6 +1169,8 @@ class StoreModuleService:
         detail["store_gst"] = store.gst_number
         if prefs:
             detail["invoice_preferences"] = {
+                "template_id": detail.get("template_id") or prefs.template_id or "modern_orange",
+                "accent_color": getattr(prefs, "accent_color", None) or "#F57C00",
                 "show_store_address": prefs.show_store_address,
                 "show_owner_contact": prefs.show_owner_contact,
                 "show_gst": prefs.show_gst,

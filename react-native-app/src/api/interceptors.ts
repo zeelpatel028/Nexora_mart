@@ -114,7 +114,7 @@ export function attachApiInterceptors(
         if (sessionExpiresAt && Date.now() > sessionExpiresAt) {
           await storage.clearAuth();
           if (onUnauthorized) onUnauthorized();
-          return Promise.reject(new Error('Session expired (15-hour limit). Please log in again.'));
+          return Promise.reject(new Error('Session expired (3-day limit). Please log in again.'));
         }
 
         const refreshToken = await storage.getRefreshToken();
@@ -153,6 +153,10 @@ export function attachApiInterceptors(
             await storage.setAuthToken(newAccessToken);
             if (newRefreshToken) {
               await storage.setRefreshToken(newRefreshToken);
+            }
+            const refreshSecs = Number(refreshResponse.data?.refresh_expires_in || 0);
+            if (refreshSecs > 0) {
+              await storage.setSessionExpiresAt(Date.now() + refreshSecs * 1000);
             }
             if (refreshResponse.data?.user) {
               await storage.setUser(refreshResponse.data.user);

@@ -22,6 +22,7 @@ import AppModal from '../../components/common/AppModal';
 import AppIcon from '../../components/icons/AppIcon';
 import OrderCardSkeleton from '../../components/skeletons/OrderCardSkeleton';
 import EmptyState from '../../components/common/EmptyState';
+import CalendarDatePicker from '../../../../components/common/CalendarDatePicker';
 import purchaseOrderApi from '../../services/purchaseOrderApi';
 import storePrefixApi from '../../services/storePrefixApi';
 import supplierApi from '../../services/supplierApi';
@@ -514,11 +515,12 @@ export const PurchaseOrderScreen: React.FC = () => {
               onChangeText={setBatchNumber}
             />
 
-            <AppInput
+            <CalendarDatePicker
               label="Expiry Date (if applicable)"
-              placeholder="YYYY-MM-DD (e.g. 2027-05-15)"
+              placeholder="Select expiry date"
               value={expiryDate}
-              onChangeText={setExpiryDate}
+              onChange={setExpiryDate}
+              allowClear
             />
 
             <Text style={styles.receiveNotice}>

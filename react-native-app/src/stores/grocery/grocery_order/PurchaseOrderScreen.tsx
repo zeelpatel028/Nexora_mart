@@ -24,6 +24,7 @@ import AppModal from '../grocery_components/components/common/AppModal';
 import AppIcon from '../grocery_components/components/icons/AppIcon';
 import OrderCardSkeleton from '../grocery_components/components/skeletons/OrderCardSkeleton';
 import EmptyState from '../grocery_components/components/common/EmptyState';
+import CalendarDatePicker from '../../../components/common/CalendarDatePicker';
 import purchaseOrderApi from '../grocery_components/services/purchaseOrderApi';
 import storePrefixApi from '../grocery_components/services/storePrefixApi';
 import supplierApi from '../grocery_components/services/supplierApi';
@@ -604,11 +605,12 @@ export const PurchaseOrderScreen: React.FC = () => {
               onChangeText={setBatchNumber}
             />
 
-            <AppInput
+            <CalendarDatePicker
               label="Expiry Date (if applicable)"
-              placeholder="YYYY-MM-DD (e.g. 2027-05-15)"
+              placeholder="Select expiry date"
               value={expiryDate}
-              onChangeText={setExpiryDate}
+              onChange={setExpiryDate}
+              allowClear
             />
 
             <Text style={styles.receiveNotice}>

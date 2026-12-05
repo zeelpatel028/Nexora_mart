@@ -555,9 +555,6 @@ class AuthController:
             store_summary = AuthController.format_store_summary(store)
             try:
                 CacheService.set_user_profile(user.id, user_resp.model_dump())
-                if store:
-                    dash = ReportService.get_dashboard_summary(db, store)
-                    CacheService.set_dashboard_summary(store.id, dash)
             except Exception:
                 pass
             return TokenResponse(
@@ -566,7 +563,8 @@ class AuthController:
                 refresh_token=refresh_token,
                 tokenType="bearer",
                 token_type="bearer",
-                expires_in=900,
+                expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+                refresh_expires_in=settings.REFRESH_TOKEN_EXPIRE_HOURS * 3600,
                 user=user_resp,
                 store=store_summary,
             )
@@ -589,9 +587,6 @@ class AuthController:
             store_summary = AuthController.format_store_summary(store)
             try:
                 CacheService.set_user_profile(user.id, user_resp.model_dump())
-                if store and user_resp.account_type == "owner":
-                    dash = ReportService.get_dashboard_summary(db, store)
-                    CacheService.set_dashboard_summary(store.id, dash)
             except Exception:
                 pass
             return TokenResponse(
@@ -600,7 +595,8 @@ class AuthController:
                 refresh_token=refresh_token,
                 tokenType="bearer",
                 token_type="bearer",
-                expires_in=900,
+                expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+                refresh_expires_in=settings.REFRESH_TOKEN_EXPIRE_HOURS * 3600,
                 user=user_resp,
                 store=store_summary,
             )
@@ -616,9 +612,6 @@ class AuthController:
         store_summary = AuthController.format_store_summary(store)
         try:
             CacheService.set_user_profile(user.id, user_resp.model_dump())
-            if store and user_resp.account_type == "owner":
-                dash = ReportService.get_dashboard_summary(db, store)
-                CacheService.set_dashboard_summary(store.id, dash)
         except Exception:
             pass
         return TokenResponse(
@@ -627,7 +620,8 @@ class AuthController:
             refresh_token=new_refresh_token,
             tokenType="bearer",
             token_type="bearer",
-            expires_in=900,
+            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            refresh_expires_in=settings.REFRESH_TOKEN_EXPIRE_HOURS * 3600,
             user=user_resp,
             store=store_summary,
         )

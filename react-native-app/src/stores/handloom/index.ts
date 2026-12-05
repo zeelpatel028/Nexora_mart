@@ -55,6 +55,8 @@ export function getScreen(name: string): React.ComponentType<any> {
       return require('./screens/suppliers/CreatePurchaseScreen').default;
     case 'Reports':
       return require('./screens/reports/ReportsScreen').default;
+    case 'DownloadReports':
+      return require('../../components/reports/DownloadReportsScreen').default;
     case 'InventoryValuation':
       return require('./screens/reports/InventoryValuationScreen').default;
     case 'Finance':

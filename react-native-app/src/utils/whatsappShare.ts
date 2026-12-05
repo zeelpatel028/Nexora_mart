@@ -250,6 +250,67 @@ export async function fetchInvoicePdfBase64(params: {
   return { base64, bytes };
 }
 
+export async function downloadReportPdfFile(params: {
+  endpoint?: string;
+  queryParams?: Record<string, string>;
+  fileName?: string;
+}): Promise<{ ok: boolean; error?: string; method?: string }> {
+  try {
+    const endpoint = params.endpoint || '/reports/download-pdf';
+    const raw = await apiClient.get<ArrayBuffer>(endpoint, {
+      params: params.queryParams,
+      responseType: 'arraybuffer',
+      headers: { Accept: 'application/pdf' },
+    });
+
+    if (!raw) {
+      throw new Error('Empty PDF response received from server.');
+    }
+
+    const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+    if (bytes.length < 16) {
+      throw new Error('Generated PDF report is empty or invalid.');
+    }
+
+    const fileName = params.fileName || `TulsiMart_Report_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+    if (Platform.OS === 'web') {
+      const g: any = globalThis as any;
+      const win = g?.window;
+      const doc = g?.document;
+      const BlobCtor = g?.Blob;
+      if (win && doc && BlobCtor && win.URL?.createObjectURL) {
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        const blob = new BlobCtor([copy.buffer], { type: 'application/pdf' });
+        const url = win.URL.createObjectURL(blob);
+        const a = doc.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        doc.body.appendChild(a);
+        a.click();
+        doc.body.removeChild(a);
+        setTimeout(() => win.URL.revokeObjectURL(url), 1000);
+        return { ok: true, method: 'web_download' };
+      }
+      return { ok: false, error: 'PDF download is not supported in this browser context.' };
+    }
+
+    if (Platform.OS === 'android' && PdfShareModule?.sharePdfBase64) {
+      const base64 = bytesToBase64(bytes);
+      await PdfShareModule.sharePdfBase64(base64, fileName, 'Tulsi Mart Sales Report PDF', false);
+      return { ok: true, method: 'android_share_pdf' };
+    }
+
+    return { ok: false, error: 'PDF saving/sharing module is unavailable on this device.' };
+  } catch (err: any) {
+    return {
+      ok: false,
+      error: err?.response?.data?.detail || err?.message || 'Failed to download report PDF.',
+    };
+  }
+}
+
 export async function shareInvoicePdf(params: {
   invoiceId: string | number;
   invoiceNumber?: string;

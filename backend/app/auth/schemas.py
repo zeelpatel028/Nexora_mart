@@ -177,5 +177,6 @@ class TokenResponse(BaseModel):
     tokenType: str = "bearer"
     token_type: str = "bearer"
     expires_in: int = 900
+    refresh_expires_in: Optional[int] = None
     user: UserResponse
     store: Optional[StoreSummary] = None

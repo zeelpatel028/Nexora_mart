@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TextInput, Switch } from 'react-native';
 import { useTheme } from '../../hooks/useTheme';
 import { BaseProductInventoryInfo } from '../../utils/commonTypes';
+import CalendarDatePicker from '../../../../../components/common/CalendarDatePicker';
 
 interface CommonInventorySectionProps {
   data: BaseProductInventoryInfo;
@@ -138,8 +139,16 @@ export const CommonInventorySection: React.FC<CommonInventorySectionProps> = ({
         {/* Conditional Expiry Input */}
         {isExpiryOn && (
           <View style={[styles.conditionalField, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Expiry Date or Days <Text style={{ color: brandColors.error }}>*</Text>
+            <CalendarDatePicker
+              label="Expiry Date"
+              required
+              placeholder="Pick expiry date"
+              value={/^\d{4}-\d{2}-\d{2}/.test(data.expiryDate || '') ? (data.expiryDate || '').slice(0, 10) : ''}
+              onChange={(val) => onChange({ expiryDate: val })}
+              allowClear
+            />
+            <Text style={[styles.label, { color: colors.textMuted, fontSize: 11.5, marginTop: -4 }]}>
+              Or enter shelf-life duration (e.g. 180 days)
             </Text>
             <TextInput
               style={[

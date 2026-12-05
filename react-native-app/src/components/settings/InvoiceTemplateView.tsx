@@ -20,6 +20,7 @@ import AppButton from '../../grocery/grocery_components/components/common/AppBut
 import AppInput from '../../grocery/grocery_components/components/common/AppInput';
 import AppIcon from '../../grocery/grocery_components/components/icons/AppIcon';
 import InvoiceTemplatePreview, {
+  INVOICE_COLOR_PALETTE,
   INVOICE_TEMPLATE_META,
   InvoicePreviewData,
 } from '../invoice/InvoiceTemplatePreview';
@@ -106,17 +107,32 @@ export const InvoiceTemplateView: React.FC<Props> = ({ storeService }) => {
 
   const handleSelectTemplate = async (tplId: string) => {
     setSelectedTpl(tplId);
-    const next = { ...draftPrefs, template_id: tplId };
+    const meta = INVOICE_TEMPLATE_META.find((t) => t.id === tplId);
+    const next = {
+      ...draftPrefs,
+      template_id: tplId,
+      accent_color: draftPrefs.accent_color || meta?.accent || '#F57C00',
+    };
     setDraftPrefs(next);
     try {
       await setInvoicePreferences(next);
-      const meta = INVOICE_TEMPLATE_META.find((t) => t.id === tplId);
       showToast(`"${meta?.name || tplId}" template selected for new bills.`, 'success');
     } catch (err: any) {
       showToast(
         err?.response?.data?.detail || err?.message || 'Failed to save selected template.',
         'error',
       );
+    }
+  };
+
+  const handleSelectColor = async (hex: string) => {
+    const next = { ...draftPrefs, template_id: selectedTpl, accent_color: hex };
+    setDraftPrefs(next);
+    try {
+      await setInvoicePreferences(next);
+      showToast('Invoice accent color updated.', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save invoice color.', 'error');
     }
   };
 
@@ -275,6 +291,64 @@ export const InvoiceTemplateView: React.FC<Props> = ({ storeService }) => {
             );
           })}
         </View>
+
+        {/* Color Accent Selector */}
+        <AppCard style={styles.customCard}>
+          <View style={styles.customHeader}>
+            <AppIcon name="sun" size={18} color={draftPrefs.accent_color || '#F57C00'} />
+            <Text style={[styles.customTitle, { color: colors.textPrimary }]}>
+              Invoice PDF Accent Color
+            </Text>
+          </View>
+          <Text style={[styles.customHint, { color: colors.textSecondary }]}>
+            Applies to template headers, badges, and generated PDF tables.
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {INVOICE_COLOR_PALETTE.map((c) => {
+              const active =
+                String(draftPrefs.accent_color || '#F57C00').toUpperCase() === c.hex.toUpperCase();
+              return (
+                <TouchableOpacity
+                  key={c.hex}
+                  onPress={() => handleSelectColor(c.hex)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 12,
+                    borderWidth: active ? 2 : 1,
+                    borderColor: active ? c.hex : isDark ? '#334155' : '#E2E8F0',
+                    backgroundColor: active ? c.tint : isDark ? '#1E293B' : '#FFFFFF',
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 16,
+                      height: 16,
+                      borderRadius: 8,
+                      backgroundColor: c.hex,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {active ? <AppIcon name="check" size={10} color="#FFFFFF" /> : null}
+                  </View>
+                  <Text
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: '700',
+                      color: active ? c.hex : colors.textPrimary,
+                    }}
+                  >
+                    {c.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </AppCard>
 
         {/* Invoice Customization Options */}
         <AppCard style={styles.customCard}>

@@ -55,6 +55,7 @@ export type RootStackParamList = {
 
   // Reports & Analytics
   Reports: undefined;
+  DownloadReports: { period?: string; startDate?: string; endDate?: string } | undefined;
   InventoryValuation: undefined;
 
   // Finance

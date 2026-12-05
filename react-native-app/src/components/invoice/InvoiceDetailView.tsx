@@ -130,7 +130,14 @@ export const InvoiceDetailView: React.FC<Props> = ({
       store_pan: (invoice.store_pan || biz.pan_number || '').trim(),
       bank_details: bank,
       items: invoice.items || [],
-      invoice_preferences: invoice.invoice_preferences || invoicePreferences,
+      invoice_preferences: {
+        ...invoicePreferences,
+        ...(invoice.invoice_preferences || {}),
+        accent_color:
+          invoice.invoice_preferences?.accent_color ||
+          invoicePreferences.accent_color ||
+          '#F57C00',
+      },
     };
   }, [invoice, storeInfo, currentStore, invoiceTemplate, invoicePreferences, invoiceId]);
 

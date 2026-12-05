@@ -172,6 +172,14 @@ export const MoreMenuScreen: React.FC = () => {
           target: { type: 'stack', screen: 'Reports' },
         },
         {
+          id: 'download_reports',
+          title: 'Download Reports',
+          icon: 'FileText',
+          color: '#E65100',
+          tintBg: isDark ? '#3D240E' : '#FFF3E0',
+          target: { type: 'stack', screen: 'DownloadReports' },
+        },
+        {
           id: 'inventory_val',
           title: 'Inventory Valuation',
           icon: 'pie',

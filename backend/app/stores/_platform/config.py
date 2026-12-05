@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     SECRET_KEY: Optional[str] = None
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
-    REFRESH_TOKEN_EXPIRE_HOURS: int = 168
+    REFRESH_TOKEN_EXPIRE_HOURS: int = 72
     JWT_ISSUER: str = "tulsi-mart-api"
     JWT_AUDIENCE: str = "tulsi-mart-client"
 

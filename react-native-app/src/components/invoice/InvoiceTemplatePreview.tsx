@@ -51,6 +51,15 @@ export interface InvoicePreviewData {
   invoice_preferences?: Partial<InvoicePreferences>;
 }
 
+export const INVOICE_COLOR_PALETTE = [
+  { hex: '#F57C00', tint: '#FFF3E0', label: 'Tulsi Orange' },
+  { hex: '#1E293B', tint: '#F8FAFC', label: 'Slate Ink' },
+  { hex: '#0F766E', tint: '#F0FDFA', label: 'Emerald' },
+  { hex: '#2563EB', tint: '#EFF6FF', label: 'Royal Blue' },
+  { hex: '#7C3AED', tint: '#F5F3FF', label: 'Violet' },
+  { hex: '#DC2626', tint: '#FEF2F2', label: 'Crimson' },
+] as const;
+
 export const INVOICE_TEMPLATE_META = [
   {
     id: 'modern_orange',
@@ -63,7 +72,7 @@ export const INVOICE_TEMPLATE_META = [
   {
     id: 'classic_clean',
     name: 'Classic Clean',
-    subtitle: 'Traditional boxed tax invoice with crisp monochrome borders',
+    subtitle: 'Traditional boxed tax invoice with crisp bordered grid',
     accent: '#1E293B',
     tint: '#F8FAFC',
     badge: 'GST Standard',
@@ -79,10 +88,26 @@ export const INVOICE_TEMPLATE_META = [
   {
     id: 'minimal_gst',
     name: 'Minimal GST',
-    subtitle: 'Spacious emerald-slate header with clean itemized ledger',
+    subtitle: 'Spacious clean header with itemized GST breakdown',
     accent: '#0F766E',
     tint: '#F0FDFA',
     badge: 'Minimal',
+  },
+  {
+    id: 'executive_striped',
+    name: 'Executive Banner',
+    subtitle: 'Full-width bold color header banner with dual metadata blocks',
+    accent: '#2563EB',
+    tint: '#EFF6FF',
+    badge: 'Executive',
+  },
+  {
+    id: 'royal_boxed',
+    name: 'Royal Boxed',
+    subtitle: 'Bordered header banner & double-framed tax invoice grid',
+    accent: '#7C3AED',
+    tint: '#F5F3FF',
+    badge: 'Premium',
   },
 ] as const;
 
@@ -106,8 +131,15 @@ export const InvoiceTemplatePreview: React.FC<Props> = ({
   currencySymbol = '₹',
 }) => {
   const tplId = data.template_id || preferences?.template_id || 'modern_orange';
+  const defaultMetaAccent =
+    INVOICE_TEMPLATE_META.find((t) => t.id === tplId)?.accent || '#F57C00';
+  const resolvedColor =
+    data.invoice_preferences?.accent_color ||
+    preferences?.accent_color ||
+    defaultMetaAccent;
   const prefs: InvoicePreferences = {
     template_id: tplId,
+    accent_color: resolvedColor,
     show_store_address:
       data.invoice_preferences?.show_store_address ?? preferences?.show_store_address ?? true,
     show_owner_contact:
@@ -124,19 +156,17 @@ export const InvoiceTemplatePreview: React.FC<Props> = ({
   };
 
   const isModern = tplId === 'modern_orange';
-  const isClassic = tplId === 'classic_clean';
+  const isClassic = tplId === 'classic_clean' || tplId === 'royal_boxed';
   const isThermal = tplId === 'thermal_compact';
-  const isMinimal = tplId === 'minimal_gst';
+  const isMinimal = tplId === 'minimal_gst' || tplId === 'executive_striped';
 
-  const accent = isModern
-    ? '#F57C00'
-    : isMinimal
-      ? '#0F766E'
-      : isClassic
-        ? '#1E293B'
-        : '#334155';
-
-  const headerBg = isModern ? '#FFF7ED' : isMinimal ? '#F0FDFA' : '#F8FAFC';
+  const accent = resolvedColor;
+  const paletteMatch = INVOICE_COLOR_PALETTE.find(
+    (c) => c.hex.toUpperCase() === String(accent).toUpperCase(),
+  );
+  const headerBg = isThermal
+    ? '#FFFFFF'
+    : paletteMatch?.tint || (isModern ? '#FFF7ED' : isMinimal ? '#F0FDFA' : '#F8FAFC');
   const isKhata =
     String(data.payment_method || '').toUpperCase() === 'KHATA' ||
     String(data.payment_status || '').toUpperCase() === 'UNPAID' ||

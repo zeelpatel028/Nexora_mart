@@ -4,6 +4,7 @@ import apiClient from '../../api/apiClient';
 
 export interface InvoicePreferences {
   template_id: string;
+  accent_color?: string;
   show_store_address: boolean;
   show_owner_contact: boolean;
   show_gst: boolean;
@@ -14,6 +15,7 @@ export interface InvoicePreferences {
 
 export const DEFAULT_INVOICE_PREFERENCES: InvoicePreferences = {
   template_id: 'modern_orange',
+  accent_color: '#F57C00',
   show_store_address: true,
   show_owner_contact: true,
   show_gst: true,
@@ -126,6 +128,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (data && data.template_id) {
         const merged: InvoicePreferences = {
           template_id: String(data.template_id || 'modern_orange'),
+          accent_color: typeof data.accent_color === 'string' && data.accent_color
+            ? data.accent_color
+            : DEFAULT_INVOICE_PREFERENCES.accent_color,
           show_store_address: data.show_store_address !== false,
           show_owner_contact: data.show_owner_contact !== false,
           show_gst: data.show_gst !== false,
